@@ -10,6 +10,8 @@ section to the new version and its date.
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-29
+
 ### Added
 
 - `desync-info` and `desync-diff`: the desync folders the game writes in `Documents\Warcraft III\Errors` are read (`Desync.txt`, the `.log` file and the replay), summarised, and two players' logs of the same game compared, block by block, down to the first value apart (#258).
@@ -366,7 +368,8 @@ with the game's own field schema, GUI and custom text triggers, JASS and Lua
 scripts, MDL/MDX models, BLP/DDS/TGA/BMP/TIFF/PNG images, replays, UI and
 effect files, and the CASC storage of an installed game.
 
-[Unreleased]: https://github.com/Bekhouche/wc3files/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/Bekhouche/wc3files/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/Bekhouche/wc3files/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/Bekhouche/wc3files/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Bekhouche/wc3files/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Bekhouche/wc3files/compare/v0.12.0...v0.13.0
