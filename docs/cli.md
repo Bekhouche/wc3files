@@ -1321,6 +1321,31 @@ are not found. In one folder a second desync of the same game, 8 seconds
 later, added no record, so the last record is not always the desync turn
 `Desync.txt` gives.
 
+## Saved games
+
+```bash
+wc3files save-info "Campaigns/MyCampaign/Chapter1.w3z"   # map, game, host, game caches
+wc3files save-info game.w3z --json
+wc3files save-unpack game.w3z -o payload.bin           # the unpacked payload
+```
+
+A saved game (`.w3z`) uses the replay container with larger blocks: the
+replay header, then blocks of 1 MB with 4-byte sizes. `SaveGameFile` keeps
+the blocks as stored, so an unchanged save writes back byte for byte. Its
+payload starts with the map path, the game name and the settings string a
+replay has (the map path again and the host's name), then the slot count.
+The rest is an image of the game's objects and is kept as bytes;
+`save-unpack` writes it out for research.
+
+`save-info` also lists the game caches the payload names, as
+`Campaigns.w3v`. Their entries are part of the object image, not a
+serialized cache file, so they are not read.
+
+On 84 Reforged saves (builds 6117 and 7000, 4 of a campaign and 80 of
+multiplayer games), every save reads and writes back byte for byte, and the
+map path of the settings string matches the one at the start. Only the 4
+campaign saves name a game cache.
+
 ## An installed game
 
 ```bash

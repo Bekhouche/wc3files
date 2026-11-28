@@ -2140,6 +2140,34 @@ def _cmd_desync_diff(args):
     return 0
 
 
+def _cmd_save_info(args):
+    """Summarize a saved game (#248)."""
+    from wc3files.w3z import SaveGameFile
+
+    info = SaveGameFile().read(args.save).info()
+    if args.json:
+        _write_json(info, args.out)
+        return 0
+    print(f"map         : {info['map_path']}")
+    print(f"game        : {info['game_name']}")
+    print(f"host        : {info['host']}")
+    print(f"version     : {info['version']} build {info['build']}")
+    print(f"unpacked    : {info['unpacked_size']:,} bytes in {info['blocks']} blocks")
+    print(f"game caches : {', '.join(info['game_caches']) or 'none named'}")
+    return 0
+
+
+def _cmd_save_unpack(args):
+    """Write the unpacked payload of a saved game (#248)."""
+    from wc3files.w3z import SaveGameFile
+
+    save = SaveGameFile().read(args.save)
+    with open(args.output, 'wb') as handle:
+        handle.write(save.payload)
+    print(f'Wrote {args.output} ({len(save.payload):,} bytes)', file=sys.stderr)
+    return 0
+
+
 def _cmd_replay_info(args):
     """Summarize a replay: game, players, chat, leaves and W3MMD results."""
     from wc3files import ReplayFile
@@ -3322,6 +3350,22 @@ def build_parser():
     p_desync_diff.add_argument('--json', action='store_true', help='Emit JSON.')
     p_desync_diff.add_argument('--out', default='-', help='Where to write JSON (default stdout).')
     p_desync_diff.set_defaults(func=_cmd_desync_diff)
+
+    p_save_info = subparsers.add_parser(
+        'save-info',
+        help=('Summarize a saved game (.w3z): map, game name, host, version and build, '
+              'and the game caches it names.'))
+    p_save_info.add_argument('save', help='A .w3z saved game.')
+    p_save_info.add_argument('--json', action='store_true', help='Emit JSON.')
+    p_save_info.add_argument('--out', default='-', help='Where to write JSON (default stdout).')
+    p_save_info.set_defaults(func=_cmd_save_info)
+
+    p_save_unpack = subparsers.add_parser(
+        'save-unpack',
+        help='Write the unpacked payload of a saved game (.w3z), for research.')
+    p_save_unpack.add_argument('save', help='A .w3z saved game.')
+    p_save_unpack.add_argument('-o', '--output', required=True, help='The file to write.')
+    p_save_unpack.set_defaults(func=_cmd_save_unpack)
 
     p_replay_mmd = subparsers.add_parser(
         'replay-mmd',
