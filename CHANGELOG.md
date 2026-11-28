@@ -13,6 +13,7 @@ section to the new version and its date.
 ### Added
 
 - `desync-info` and `desync-diff`: the desync folders the game writes in `Documents\Warcraft III\Errors` are read (`Desync.txt`, the `.log` file and the replay), summarised, and two players' logs of the same game compared, block by block, down to the first value apart (#258).
+- `save-info` and `save-unpack`: saved games (`.w3z`) are read, with their map, game name, host, version and the game caches they name, and an unchanged save writes back byte for byte; the game state after the start of the payload is kept as bytes (#248).
 
 ## [0.15.0] - 2026-11-28
 

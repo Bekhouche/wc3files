@@ -152,6 +152,11 @@ targets - MPQ is documented well enough to implement natively.
   `DesyncLog` (the `.log` file: blocks of a category, turn and checksum, each
   a tree of `#id#` groups and values; raises on an unknown line shape),
   `summarize_folder` and `diff_logs`. CLI `desync-info`, `desync-diff`.
+- `src/wc3files/w3z/` - `SaveGameFile`, saved games (#248): the replay
+  container with 1 MB blocks and 4-byte sizes, kept as stored so an
+  unchanged save writes back byte for byte; the start of the payload (map,
+  game name, settings string, slot count) is parsed and the rest, an image
+  of the game's objects, kept as bytes. CLI `save-info`, `save-unpack`.
 - `src/wc3files/doo/` - `MapDoodadsFile` (`war3map.doo`, doodad and
   destructable placement) and `MapUnitsFile` (`war3mapUnits.doo`, unit and
   item placement). The two share the `.doo` extension and the `W3do` magic
