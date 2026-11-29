@@ -416,6 +416,32 @@ values on top. A base table does not always name a field as the override
 does: an ability's base row has `DataA1` where the override has `Data1`.
 Both are kept side by side rather than merged into one column.
 
+### Repairing old maps
+
+```bash
+wc3files map-repair Old.w3x Repaired.w3x --unit-skins --report repair.json
+```
+
+`map-repair` fixes what the current game reads differently from the game an
+old map was made for. `--unit-skins` is for a map that imports the old
+layout of `Units\UnitUI.slk` or `Units\UnitWeapons.slk` (an old Slk-mode
+map). Those tables carried the art of each unit: its model (`file`), sound
+set, scale, tint, shadow, animation speeds, weapon sounds and missile
+points. The current game reads all of these from `Units\UnitSkin.txt` and
+`Units\UnitWeaponsSkin.txt` instead, so the custom units of such a map lose
+their models. The pass writes each such value into the skin file, unless the
+game's own skin entry already has the same value, and imports it. A skin file
+the map already has is kept line for line, and only the keys it lacks are
+added at the end of their section.
+
+On the corpus, 24 maps import old unit tables. 23 of them already ship a
+`Units\UnitSkin.txt` with a `file=` line per row, written by their authors for
+this problem ("Model paths migrated from legacy SLK `file` column", in one of
+them). The one map without it gets 872 `file=` lines, one per custom unit.
+The values are written as plain keys (`walk=`), and the game's own file also
+has `:sd` and `:hd` variants for some of them; which one the game prefers when
+both are set has not been checked in the game.
+
 ## Transferring map data
 
 ```bash
