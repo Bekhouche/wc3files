@@ -1682,7 +1682,37 @@ _RIBBON_FIELDS = {
     # Written last, after the material.
     'Gravity': (None, 'f32', 'gravity'),
 }
-_STATIC_DEFAULTS = {'alpha': 1.0, 'color': [1.0, 1.0, 1.0], 'textureSlot': 0}
+_STATIC_DEFAULTS = {'alpha': 1.0, 'color': [1.0, 1.0, 1.0], 'textureSlot': 0,
+                    '_rgb': [1.0, 1.0, 1.0], '_alpha': 1.0}
+
+
+def _same_f32(a, b):
+    """True when `a` and `b` (numbers or lists of them) are the same as
+    32-bit floats, the precision MDX stores them in."""
+    if isinstance(a, (list, tuple)) or isinstance(b, (list, tuple)):
+        a, b = list(a or []), list(b or [])
+        return len(a) == len(b) and all(_same_f32(x, y) for x, y in zip(a, b))
+    try:
+        return struct.pack('<f', float(a)) == struct.pack('<f', float(b))
+    except (OverflowError, struct.error, TypeError, ValueError):
+        return a == b
+
+
+def _hidden_static_lines(name, kind, value, default, pad):
+    """The static value of a field written as a track: MDX keeps both, and
+    the static value is often not the default (the geoset animation alpha
+    of 586 of 5,320 corpus models). MDL has room for one of them, so the
+    static value goes in a comment that this reader takes as `static` and
+    others skip (#423). Nothing when it is the value the reader would give."""
+    if value is None or default is not None and _same_f32(value, default):
+        return []
+    if kind == 'f32x3':
+        text = f'{{ {_fmt_floats(value)} }}'
+    elif kind == 'u32':
+        text = str(int(value))
+    else:
+        text = _fmt_num(value)
+    return [f'{pad}{EXTENSION_COMMENT}static {name} {text},']
 
 
 def _parse_field(tokens, key, obj, fields):
@@ -1721,6 +1751,12 @@ def _write_field_lines(obj, fields, names=None, indent=1, present_only=False):
         tag, kind, field = fields[name]
         if tag in tracks:
             lines.extend(_write_track_lines(name, tracks[tag], kind, indent=indent))
+            if field is not None and field in obj:
+                # A field a parser has no default for (`present_only`) is
+                # absent unless written, so its value always goes.
+                default = None if present_only else _STATIC_DEFAULTS.get(
+                    field, [0.0, 0.0, 0.0] if kind == 'f32x3' else 0.0)
+                lines.extend(_hidden_static_lines(name, kind, obj[field], default, pad))
         elif field is None or present_only and field not in obj:
             continue
         elif kind == 'f32x3':
@@ -1947,6 +1983,7 @@ def _write_material_lines(material):
             lines.extend(_write_hd_texture_lines(layer))
         elif 'KMTF' in tracks:
             lines.extend(_write_track_lines('TextureID', tracks['KMTF'], 'u32', indent=3))
+            lines.extend(_hidden_static_lines('TextureID', 'u32', layer.get('textureId'), 0, '\t\t\t'))
         else:
             lines.append(f'\t\t\tstatic TextureID {layer.get("textureId", 0)},')
         if layer.get('textureAnimationId', 0xFFFFFFFF) != 0xFFFFFFFF:
@@ -1955,6 +1992,7 @@ def _write_material_lines(material):
             lines.append(f'\t\t\tCoordId {layer["coordId"]},')
         if 'KMTA' in tracks:
             lines.extend(_write_track_lines('Alpha', tracks['KMTA'], 'f32', indent=3))
+            lines.extend(_hidden_static_lines('Alpha', 'f32', layer.get('alpha'), 1.0, '\t\t\t'))
         else:
             lines.append(f'\t\t\tstatic Alpha {_fmt_num(layer.get("alpha", 1.0))},')
         lines.extend(_write_field_lines(layer, _LAYER_FIELDS, indent=3, present_only=True))
@@ -2131,10 +2169,14 @@ def _write_geoset_anim_lines(anim):
         lines.append('\tDropShadow,')
     if 'KGAO' in tracks:
         lines.extend(_write_track_lines('Alpha', tracks['KGAO'], 'f32'))
+        lines.extend(_hidden_static_lines('Alpha', 'f32', anim.get('alpha'), 1.0, '\t'))
     else:
         lines.append(f'\tstatic Alpha {_fmt_num(anim.get("alpha", 1.0))},')
     if 'KGAC' in tracks:
+        # A colour track comes with bit 2 in every corpus model, so the
+        # `static Color` read back sets nothing the track does not.
         lines.extend(_write_track_lines('Color', tracks['KGAC'], 'f32x3'))
+        lines.extend(_hidden_static_lines('Color', 'f32x3', anim.get('color'), [1.0, 1.0, 1.0], '\t'))
     elif flags & 2:
         lines.append(f'\tstatic Color {{ {_fmt_floats(anim.get("color") or [1, 1, 1])} }},')
     # Bits 8 and 16 are set on 1,063 geoset animations of 300 corpus models
@@ -2219,6 +2261,9 @@ def _write_light_lines(light):
     for name, (tag, kind, field) in _LIGHT_FIELDS.items():
         if tag in tracks:
             lines.extend(_write_track_lines(name, tracks[tag], kind))
+            if field is not None and field in light:
+                default = None if field in _LIGHT_LATER_FIELDS else defaults[field]
+                lines.extend(_hidden_static_lines(name, kind, light[field], default, '\t'))
         elif field is None or field in _LIGHT_LATER_FIELDS and field not in light:
             continue
         elif kind == 'f32x3':

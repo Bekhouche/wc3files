@@ -10,6 +10,10 @@ section to the new version and its date.
 
 ## [Unreleased]
 
+### Fixed
+
+- A static value that sits behind a track survives MDL. MDX stores both, and MDL has room for one, so the static value came back as the default: the geoset animation alpha of 586 of 5,320 corpus models, the layer alpha of 173, ParticleEmitter2 emission rates of 244, and others. It is now written in a `// wc3files: static` comment after the track. MDX -> MDL -> MDX gives the original bytes for 3,663 of 5,320 corpus models, against 3,093 (#423).
+
 ## [0.17.0] - 2026-11-29
 
 ### Added
