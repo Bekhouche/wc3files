@@ -45,6 +45,10 @@ targets - MPQ is documented well enough to implement natively.
   modes (`map_to_slk`: object data moved into the literal SLK tables the game
   reads, and back), and `w3x/optimize.py` the optimizer passes
   (`remove_unused_objects`, `remove_we_only`), run by `wc3files optimize`.
+  `w3x/repair.py` holds the repairs for old maps on Reforged (#220), run by
+  `wc3files map-repair`: `unit_skins` writes the art columns of imported
+  old-layout unit tables into `Units\UnitSkin.txt`/`UnitWeaponsSkin.txt`,
+  compared with the game's own skin files (bundled in `w3o/gamedata/`).
 - `src/wc3files/w3i/` - `W3iFile`, `war3map.w3i` (map info: head, players,
   forces, camera bounds, loading screen, fog, environment, tech/upgrade
   availability, random unit/item tables). Versions 18, 25-33 and 39 are

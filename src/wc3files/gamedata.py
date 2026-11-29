@@ -48,6 +48,8 @@ FILES = {
      'w3o/gamedata/SkinMetaData.slk': 'War3.w3mod:UI/SkinMetaData.slk',
      'w3o/gamedata/DoodadMetaData.slk': 'War3.w3mod:Doodads/DoodadMetaData.slk',
      'w3o/gamedata/Doodads.slk': 'War3.w3mod:Doodads/Doodads.slk',
+     'w3o/gamedata/UnitSkin.txt': 'War3.w3mod:Units/UnitSkin.txt',
+     'w3o/gamedata/UnitWeaponsSkin.txt': 'War3.w3mod:Units/UnitWeaponsSkin.txt',
 }
 for _name in ('AbilityBuffData', 'AbilityBuffMetaData', 'AbilityData', 'AbilityMetaData',
               'DestructableData', 'DestructableMetaData', 'ItemData', 'MiscMetaData',

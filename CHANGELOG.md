@@ -10,6 +10,10 @@ section to the new version and its date.
 
 ## [Unreleased]
 
+### Added
+
+- `map-repair --unit-skins`: a map that imports the old layout of `Units\UnitUI.slk` or `Units\UnitWeapons.slk` gets the art those tables carried (models, sounds, scale, tint, shadows, weapon sounds, missile points) written into `Units\UnitSkin.txt` and `Units\UnitWeaponsSkin.txt`, where the current game reads it; a value the game's own skin file already has is left out, and a skin file the map ships is kept line for line (#221).
+
 ## [0.16.0] - 2026-11-29
 
 ### Added

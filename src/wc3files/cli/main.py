@@ -747,6 +747,33 @@ def _cmd_optimize(args):
     return 0
 
 
+def _cmd_map_repair(args):
+    """Repairs for old maps on Reforged (wc3files.w3x.repair, #220)."""
+    from wc3files.w3x.modes import archive_files, _write_map
+    from wc3files.w3x.repair import unit_skins
+    if not args.unit_skins:
+        raise ValueError('choose at least one of --unit-skins')
+    files = archive_files(_open_map(args.input, args.deep))
+    report = {}
+    if args.unit_skins:
+        files, report['unit_skins'] = unit_skins(files)
+        skins = report['unit_skins']
+        if not skins['tables']:
+            print('unit skins: the map imports no old unit tables; nothing to do')
+        for table, info in skins['tables'].items():
+            print(f"unit skins: {table}, {info['rows']} rows, "
+                  f"{len(info['columns'])} columns the game reads from a skin file")
+        for skin, info in skins['skins'].items():
+            print(f"unit skins: {skin}: {info['written']} keys written in "
+                  f"{info['sections']} sections, {info['kept']} already there, "
+                  f"{info['same']} the game's own value")
+    if args.report:
+        _write_json(report, args.report)
+    _write_map(files, args.output)
+    print(f'Wrote {args.output}')
+    return 0
+
+
 def _cmd_objects_merge(args):
     """Merge two object files of one type (#217)."""
     from wc3files.w3o.merge import merge_objects
@@ -4175,6 +4202,18 @@ def build_parser():
                        help='Then move object data into the tables (as `slk`).')
     p_opt.add_argument('--deep', action='store_true', help=argparse.SUPPRESS)
     p_opt.set_defaults(func=_cmd_optimize)
+
+    p_repair = subparsers.add_parser(
+        'map-repair', help='Repair an old map for the current game (Reforged).')
+    p_repair.add_argument('input', help='The .w3x/.w3m map.')
+    p_repair.add_argument('output', help='The map to write.')
+    p_repair.add_argument('--unit-skins', action='store_true',
+                          help=('Write the art columns of imported old unit tables '
+                                '(Units\\UnitUI.slk, UnitWeapons.slk) into '
+                                'Units\\UnitSkin.txt and UnitWeaponsSkin.txt.'))
+    p_repair.add_argument('--report', help='Also write the report as JSON here.')
+    p_repair.add_argument('--deep', action='store_true', help=argparse.SUPPRESS)
+    p_repair.set_defaults(func=_cmd_map_repair)
 
     p_ui = subparsers.add_parser(
         'trigger-ui', help=('Convert GUI trigger definitions between the World Editor\'s '
