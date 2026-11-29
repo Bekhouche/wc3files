@@ -5,6 +5,7 @@ Covers the common Warcraft III Art Tools MDL blocks used by map-imported models.
 
 import re
 import struct
+import threading
 
 from .mdx_io import empty_model
 
@@ -129,7 +130,40 @@ def load_mdl(text):
                 tokens.next()
                 if tokens.peek() == '{':
                     _skip_block(tokens)
+    _apply_track_orders(model)
     return model
+
+
+def _read_track_order(tokens):
+    """The tags of `// wc3files: TrackOrder KP2V KP2E,` (#425), up to the
+    comma, which the caller's loop takes as usual."""
+    tags = []
+    while tokens.peek() not in (',', '}', None):
+        tags.append(tokens.next())
+    return tags
+
+
+def _apply_track_orders(model):
+    """Put the tracks of each object read with a TrackOrder back in that
+    order: MDX writes them in the order of the `tracks` dict, and MDL in an
+    order of its own."""
+    objects = []
+    for key, value in model.items():
+        if isinstance(value, list) and value and isinstance(value[0], dict):
+            objects.extend(value)
+    for material in model.get('materials') or []:
+        objects.extend(material.get('layers') or [])
+    for obj in objects:
+        node = obj.get('node') if isinstance(obj.get('node'), dict) else None
+        order = obj.pop('_trackOrder', None) or (node.pop('_trackOrder', None) if node else None)
+        if not order:
+            continue
+        rank = {tag: i for i, tag in enumerate(order)}
+        for owner in (obj, node):
+            tracks = owner.get('tracks') if owner else None
+            if isinstance(tracks, dict) and len(tracks) > 1:
+                ordered = sorted(tracks, key=lambda tag: rank.get(tag, len(rank)))
+                owner['tracks'] = {tag: tracks[tag] for tag in ordered}
 
 
 def save_mdl(model):
@@ -231,15 +265,15 @@ def save_mdl(model):
     for geoset in model.get('geosets') or []:
         out.extend(_write_geoset_lines(geoset, version))
     for anim in model.get('geosetAnimations') or []:
-        out.extend(_write_geoset_anim_lines(anim))
+        out.extend(_with_track_order(*_recorded(_write_geoset_anim_lines, anim), anim))
     for bone in model.get('bones') or []:
-        out.extend(_with_node_flags(_write_bone_lines(bone), bone))
+        out.extend(_write_node_block(_write_bone_lines, bone))
     for light in model.get('lights') or []:
-        out.extend(_with_node_flags(_write_light_lines(light), light))
+        out.extend(_write_node_block(_write_light_lines, light))
     for helper in model.get('helpers') or []:
-        out.extend(_with_node_flags(_write_helper_lines(helper), helper))
+        out.extend(_write_node_block(_write_helper_lines, helper))
     for attachment in model.get('attachments') or []:
-        out.extend(_with_node_flags(_write_attachment_lines(attachment), attachment))
+        out.extend(_write_node_block(_write_attachment_lines, attachment))
 
     pivots = model.get('pivotPoints') or []
     if pivots:
@@ -249,13 +283,13 @@ def save_mdl(model):
         out.append('}')
 
     for emitter in model.get('particleEmitters') or []:
-        out.extend(_with_node_flags(_write_particle_emitter_lines(emitter), emitter))
+        out.extend(_write_node_block(_write_particle_emitter_lines, emitter))
     for emitter in model.get('particleEmitters2') or []:
-        out.extend(_with_node_flags(_write_particle_emitter2_lines(emitter), emitter))
+        out.extend(_write_node_block(_write_particle_emitter2_lines, emitter))
     for emitter in model.get('ribbonEmitters') or []:
-        out.extend(_with_node_flags(_write_ribbon_emitter_lines(emitter), emitter))
+        out.extend(_write_node_block(_write_ribbon_emitter_lines, emitter))
     for emitter in model.get('particleEmittersPopcorn') or []:
-        out.extend(_with_node_flags(_write_popcorn_emitter_lines(emitter), emitter))
+        out.extend(_write_node_block(_write_popcorn_emitter_lines, emitter))
     # Face effects (FAFX) of version 900 and later, as mdx-m3-viewer writes
     # them: `FaceFX "<target>" { Path "...", }`. They were left out (#377).
     for effect in model.get('faceEffects') or []:
@@ -263,11 +297,11 @@ def save_mdl(model):
         out.append(f'\tPath "{_escape(effect.get("path", ""))}",')
         out.append('}')
     for event in model.get('eventObjects') or []:
-        out.extend(_with_node_flags(_write_event_object_lines(event), event))
+        out.extend(_write_node_block(_write_event_object_lines, event))
     for camera in model.get('cameras') or []:
-        out.extend(_write_camera_lines(camera))
+        out.extend(_with_track_order(*_recorded(_write_camera_lines, camera), camera))
     for shape in model.get('collisionShapes') or []:
-        out.extend(_with_node_flags(_write_collision_shape_lines(shape), shape))
+        out.extend(_write_node_block(_write_collision_shape_lines, shape))
 
     # The bind pose of a version 900 and later model, one 4x3 matrix per
     # node, as mdx-m3-viewer writes it; it was left out (#374).
@@ -633,6 +667,8 @@ def _parse_layer(tokens, texture_list=False):
                 layer['tracks']['KMTF'] = _parse_track_block(tokens, 'u32')
             else:
                 layer['textureId'] = int(_parse_number(tokens.next()))
+        elif key == 'TrackOrder':
+            layer['_trackOrder'] = _read_track_order(tokens)
         elif key == 'TVertexAnimId':
             layer['textureAnimationId'] = int(_parse_number(tokens.next()))
         elif key == 'CoordId':
@@ -1100,6 +1136,8 @@ def _parse_geoset_anim(tokens):
             anim['flags'] |= 1
         elif key == 'UnnamedFlags':
             anim['flags'] |= int(_parse_number(tokens.next()))
+        elif key == 'TrackOrder':
+            anim['_trackOrder'] = _read_track_order(tokens)
         elif tokens.peek() == '{':
             _skip_block(tokens)
         elif tokens.peek() not in (None, '}'):
@@ -1144,6 +1182,8 @@ def _parse_node_body(tokens, node, visibility=None):
             # Written last in the block by _with_node_flags, so it is the
             # whole value, not more bits (#424).
             node['flags'] = int(_parse_number(tokens.next()))
+        elif key == 'TrackOrder':
+            node['_trackOrder'] = _read_track_order(tokens)
         elif key == 'DontInherit':
             tokens.expect('{')
             while tokens.peek() != '}':
@@ -1876,6 +1916,8 @@ def _parse_camera(tokens):
             camera['farClippingPlane'] = float(_parse_number(tokens.next()))
         elif key == 'NearClip':
             camera['nearClippingPlane'] = float(_parse_number(tokens.next()))
+        elif key == 'TrackOrder':
+            camera['_trackOrder'] = _read_track_order(tokens)
         elif key == 'Target':
             tokens.expect('{')
             while tokens.peek() != '}':
@@ -1976,32 +2018,37 @@ def _write_material_lines(material):
     if 'shader' in material:
         lines.append(f'\t\tShader "{_escape(material["shader"])}",')
     for layer in material.get('layers') or []:
-        lines.append('\t\tLayer {')
-        mode = layer.get('filterMode', 0)
-        mode_name = _FILTER_MODE_NAMES[mode] if 0 <= mode < len(_FILTER_MODE_NAMES) else 'None'
-        lines.append(f'\t\t\tFilterMode {mode_name},')
-        shading = layer.get('shadingFlags', 0)
-        lines.extend(f'\t\t\t{name},' for name, bit in _LAYER_FLAGS.items() if shading & bit)
-        tracks = layer.get('tracks') or {}
-        if layer.get('textures') is not None:
-            lines.extend(_write_hd_texture_lines(layer))
-        elif 'KMTF' in tracks:
-            lines.extend(_write_track_lines('TextureID', tracks['KMTF'], 'u32', indent=3))
-            lines.extend(_hidden_static_lines('TextureID', 'u32', layer.get('textureId'), 0, '\t\t\t'))
-        else:
-            lines.append(f'\t\t\tstatic TextureID {layer.get("textureId", 0)},')
-        if layer.get('textureAnimationId', 0xFFFFFFFF) != 0xFFFFFFFF:
-            lines.append(f'\t\t\tTVertexAnimId {layer["textureAnimationId"]},')
-        if layer.get('coordId'):
-            lines.append(f'\t\t\tCoordId {layer["coordId"]},')
-        if 'KMTA' in tracks:
-            lines.extend(_write_track_lines('Alpha', tracks['KMTA'], 'f32', indent=3))
-            lines.extend(_hidden_static_lines('Alpha', 'f32', layer.get('alpha'), 1.0, '\t\t\t'))
-        else:
-            lines.append(f'\t\t\tstatic Alpha {_fmt_num(layer.get("alpha", 1.0))},')
-        lines.extend(_write_field_lines(layer, _LAYER_FIELDS, indent=3, present_only=True))
-        lines.append('\t\t}')
+        lines.extend(_with_track_order(*_recorded(_write_layer_lines, layer), layer, '\t\t\t'))
     lines.append('\t}')
+    return lines
+
+
+def _write_layer_lines(layer):
+    lines = ['\t\tLayer {']
+    mode = layer.get('filterMode', 0)
+    mode_name = _FILTER_MODE_NAMES[mode] if 0 <= mode < len(_FILTER_MODE_NAMES) else 'None'
+    lines.append(f'\t\t\tFilterMode {mode_name},')
+    shading = layer.get('shadingFlags', 0)
+    lines.extend(f'\t\t\t{name},' for name, bit in _LAYER_FLAGS.items() if shading & bit)
+    tracks = layer.get('tracks') or {}
+    if layer.get('textures') is not None:
+        lines.extend(_write_hd_texture_lines(layer))
+    elif 'KMTF' in tracks:
+        lines.extend(_write_track_lines('TextureID', tracks['KMTF'], 'u32', indent=3))
+        lines.extend(_hidden_static_lines('TextureID', 'u32', layer.get('textureId'), 0, '\t\t\t'))
+    else:
+        lines.append(f'\t\t\tstatic TextureID {layer.get("textureId", 0)},')
+    if layer.get('textureAnimationId', 0xFFFFFFFF) != 0xFFFFFFFF:
+        lines.append(f'\t\t\tTVertexAnimId {layer["textureAnimationId"]},')
+    if layer.get('coordId'):
+        lines.append(f'\t\t\tCoordId {layer["coordId"]},')
+    if 'KMTA' in tracks:
+        lines.extend(_write_track_lines('Alpha', tracks['KMTA'], 'f32', indent=3))
+        lines.extend(_hidden_static_lines('Alpha', 'f32', layer.get('alpha'), 1.0, '\t\t\t'))
+    else:
+        lines.append(f'\t\t\tstatic Alpha {_fmt_num(layer.get("alpha", 1.0))},')
+    lines.extend(_write_field_lines(layer, _LAYER_FIELDS, indent=3, present_only=True))
+    lines.append('\t\t}')
     return lines
 
 
@@ -2038,7 +2085,50 @@ def _write_hd_texture_lines(layer):
     return lines
 
 
+# The tracks _write_track_lines writes, in order, while _recorded runs a
+# writer: the order the MDL reader will give them (#425).
+_TRACK_LOG = threading.local()
+
+
+def _recorded(writer, obj):
+    """`writer(obj)`'s lines and the ids of the tracks it wrote, in order."""
+    outer = getattr(_TRACK_LOG, 'ids', None)
+    _TRACK_LOG.ids = []
+    try:
+        lines = writer(obj)
+        return lines, _TRACK_LOG.ids
+    finally:
+        _TRACK_LOG.ids = outer
+
+
+def _with_track_order(lines, written, obj, pad='\t'):
+    """`lines` of an object's block, with `// wc3files: TrackOrder ...,`
+    added when the MDL order of its tracks is not their MDX order. MDX
+    writes them in the order they were read, and real models often have
+    another than MDL's (KP2V before KP2E on ParticleEmitter2s of 613 of
+    5,320 corpus models), so the order used to change (#425)."""
+    node = obj.get('node') if isinstance(obj.get('node'), dict) else None
+    owners = [owner for owner in ((node or {}).get('tracks'), obj.get('tracks'))
+              if isinstance(owner, dict) and owner]
+    tag_of = {id(track): tag for owner in owners for tag, track in owner.items()}
+    position = {}
+    for track_id in written:
+        if track_id in tag_of:
+            position.setdefault(tag_of[track_id], len(position))
+    for owner in owners:
+        tags = [tag for tag in owner if tag in position]
+        if tags != sorted(tags, key=position.get):
+            break
+    else:
+        return lines
+    order = ' '.join(tag for owner in owners for tag in owner)
+    return lines[:-1] + [f'{pad}{EXTENSION_COMMENT}TrackOrder {order},', lines[-1]]
+
+
 def _write_track_lines(name, track, kind, indent=1):
+    log = getattr(_TRACK_LOG, 'ids', None)
+    if log is not None:
+        log.append(id(track))
     keys = track.get('keys') or []
     pad = '\t' * indent
     interp = track.get('interpolationType', 0)
@@ -2225,6 +2315,13 @@ def _with_node_flags(lines, obj):
     if parser(MdlTokenizer('\n'.join(top)))['node']['flags'] == flags:
         return lines
     return lines[:-1] + [f'\t{EXTENSION_COMMENT}NodeFlags {flags},', lines[-1]]
+
+
+def _write_node_block(writer, obj):
+    """The block `writer` gives for the node object `obj`, with the node
+    flags and the track order it would lose (#424, #425)."""
+    lines, written = _recorded(writer, obj)
+    return _with_track_order(_with_node_flags(lines, obj), written, obj)
 
 
 def _write_node_lines(node, indent=1):
