@@ -965,3 +965,31 @@ class TestMdlKeepsMdxData(unittest.TestCase):
         model['lights'][0]['intensity'] = 20.0
         self.assertHidden(model, '\t// wc3files: static Intensity 20,\n',
                           ('lights', 0, 'intensity'), 20.0)
+
+    NODES = {
+        'helpers': 'Helper "Box" {\n\tObjectId 5,\n\tBillboarded,\n}\n',
+        'bones': 'Bone "Root" {\n\tObjectId 5,\n\tGeosetId Multiple,\n\tGeosetAnimId None,\n}\n',
+        'lights': 'Light "Lamp" {\n\tObjectId 5,\n\tOmnidirectional,\n}\n',
+        'ribbonEmitters': 'RibbonEmitter "Trail" {\n\tObjectId 5,\n\tEmissionRate 20,\n}\n',
+    }
+
+    def test_node_flags_mdl_has_no_name_for(self):
+        # helper with the bone bit, bone with bit 31 and a named bit, light
+        # and bone without their type bit, ribbon with 0x400000 alone (#424)
+        for kind, flags in (('helpers', 0x108), ('bones', 0x80000008), ('lights', 0),
+                            ('bones', 0), ('ribbonEmitters', 0x400000)):
+            with self.subTest(kind=kind, flags=hex(flags)):
+                model = self.model(self.NODES[kind])
+                model[kind][-1]['node']['flags'] = flags
+                text = save_mdl(model)
+                self.assertIn(f'\t// wc3files: NodeFlags {flags},\n}}', text)
+                self.assertEqual(load_mdl(text)[kind][-1]['node']['flags'], flags)
+                self.assertSurvives(model)
+
+    def test_node_flags_mdl_names_get_no_comment(self):
+        for kind, flags in (('helpers', 0x8), ('bones', 0x108), ('lights', 0x200),
+                            ('ribbonEmitters', 0x4000)):
+            with self.subTest(kind=kind):
+                model = self.model(self.NODES[kind])
+                model[kind][-1]['node']['flags'] = flags
+                self.assertNotIn('NodeFlags', save_mdl(model))

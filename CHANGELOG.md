@@ -13,6 +13,7 @@ section to the new version and its date.
 ### Fixed
 
 - A static value that sits behind a track survives MDL. MDX stores both, and MDL has room for one, so the static value came back as the default: the geoset animation alpha of 586 of 5,320 corpus models, the layer alpha of 173, ParticleEmitter2 emission rates of 244, and others. It is now written in a `// wc3files: static` comment after the track. MDX -> MDL -> MDX gives the original bytes for 3,663 of 5,320 corpus models, against 3,093 (#423).
+- Node flags survive MDL. Bits MDL has no name for were dropped and a missing type bit was added back: helpers with the bone bit 0x100 (428 of 5,320 corpus models), ribbon emitters with 0x400000 (102), lights and bones without their own type bit (208 and 26). When a node block does not give its flags back, they are written in a `// wc3files: NodeFlags` comment. MDX -> MDL -> MDX gives the original bytes for 4,136 of 5,320 corpus models (#424).
 
 ## [0.17.0] - 2026-11-29
 

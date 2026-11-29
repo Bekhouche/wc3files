@@ -233,13 +233,13 @@ def save_mdl(model):
     for anim in model.get('geosetAnimations') or []:
         out.extend(_write_geoset_anim_lines(anim))
     for bone in model.get('bones') or []:
-        out.extend(_write_bone_lines(bone))
+        out.extend(_with_node_flags(_write_bone_lines(bone), bone))
     for light in model.get('lights') or []:
-        out.extend(_write_light_lines(light))
+        out.extend(_with_node_flags(_write_light_lines(light), light))
     for helper in model.get('helpers') or []:
-        out.extend(_write_helper_lines(helper))
+        out.extend(_with_node_flags(_write_helper_lines(helper), helper))
     for attachment in model.get('attachments') or []:
-        out.extend(_write_attachment_lines(attachment))
+        out.extend(_with_node_flags(_write_attachment_lines(attachment), attachment))
 
     pivots = model.get('pivotPoints') or []
     if pivots:
@@ -249,13 +249,13 @@ def save_mdl(model):
         out.append('}')
 
     for emitter in model.get('particleEmitters') or []:
-        out.extend(_write_particle_emitter_lines(emitter))
+        out.extend(_with_node_flags(_write_particle_emitter_lines(emitter), emitter))
     for emitter in model.get('particleEmitters2') or []:
-        out.extend(_write_particle_emitter2_lines(emitter))
+        out.extend(_with_node_flags(_write_particle_emitter2_lines(emitter), emitter))
     for emitter in model.get('ribbonEmitters') or []:
-        out.extend(_write_ribbon_emitter_lines(emitter))
+        out.extend(_with_node_flags(_write_ribbon_emitter_lines(emitter), emitter))
     for emitter in model.get('particleEmittersPopcorn') or []:
-        out.extend(_write_popcorn_emitter_lines(emitter))
+        out.extend(_with_node_flags(_write_popcorn_emitter_lines(emitter), emitter))
     # Face effects (FAFX) of version 900 and later, as mdx-m3-viewer writes
     # them: `FaceFX "<target>" { Path "...", }`. They were left out (#377).
     for effect in model.get('faceEffects') or []:
@@ -263,11 +263,11 @@ def save_mdl(model):
         out.append(f'\tPath "{_escape(effect.get("path", ""))}",')
         out.append('}')
     for event in model.get('eventObjects') or []:
-        out.extend(_write_event_object_lines(event))
+        out.extend(_with_node_flags(_write_event_object_lines(event), event))
     for camera in model.get('cameras') or []:
         out.extend(_write_camera_lines(camera))
     for shape in model.get('collisionShapes') or []:
-        out.extend(_write_collision_shape_lines(shape))
+        out.extend(_with_node_flags(_write_collision_shape_lines(shape), shape))
 
     # The bind pose of a version 900 and later model, one 4x3 matrix per
     # node, as mdx-m3-viewer writes it; it was left out (#374).
@@ -1140,6 +1140,10 @@ def _parse_node_body(tokens, node, visibility=None):
             node['flags'] |= 0x40
         elif key == 'CameraAnchored':
             node['flags'] |= 0x80
+        elif key == 'NodeFlags':
+            # Written last in the block by _with_node_flags, so it is the
+            # whole value, not more bits (#424).
+            node['flags'] = int(_parse_number(tokens.next()))
         elif key == 'DontInherit':
             tokens.expect('{')
             while tokens.peek() != '}':
@@ -2186,6 +2190,41 @@ def _write_geoset_anim_lines(anim):
     lines.append(f'\tGeosetId {anim.get("geosetId", 0)},')
     lines.append('}')
     return lines
+
+
+# The parser of each node block, by the word that starts it.
+_NODE_PARSERS = {
+    'Bone': _parse_bone, 'Helper': _parse_helper, 'Light': _parse_light,
+    'Attachment': _parse_attachment, 'ParticleEmitter': _parse_particle_emitter,
+    'ParticleEmitter2': _parse_particle_emitter2, 'RibbonEmitter': _parse_ribbon_emitter,
+    'ParticleEmitterPopcorn': _parse_popcorn_emitter, 'EventObject': _parse_event_object,
+    'CollisionShape': _parse_collision_shape,
+}
+
+
+def _with_node_flags(lines, obj):
+    """`lines` of a node block, with `// wc3files: NodeFlags n,` added
+    when reading them back would not give the node's flags. The type bit
+    and the named flags do not cover every node: helpers with the bone bit
+    0x100 (428 of 5,320 corpus models), ribbon emitters with 0x400000 and
+    no 0x4000 (102), lights and bones without their own type bit (208, 26).
+    The flags used to change through MDL (#424). The block is read back to
+    find what its flags give, so no writer has to know which bits it names."""
+    flags = (obj.get('node') or {}).get('flags', 0)
+    parser = _NODE_PARSERS[lines[0].split(' ', 1)[0]]
+    # Only the block's own one-line entries set flags; the tracks and other
+    # nested blocks are left out, since reading their keys again made
+    # save_mdl 40% slower.
+    top = [lines[0]]
+    depth = 0
+    for line in lines[1:-1]:
+        if depth == 0 and not line.endswith('{'):
+            top.append(line)
+        depth += line.endswith('{') - (line.lstrip('\t').startswith('}'))
+    top.append(lines[-1])
+    if parser(MdlTokenizer('\n'.join(top)))['node']['flags'] == flags:
+        return lines
+    return lines[:-1] + [f'\t{EXTENSION_COMMENT}NodeFlags {flags},', lines[-1]]
 
 
 def _write_node_lines(node, indent=1):
