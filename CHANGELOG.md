@@ -10,6 +10,8 @@ section to the new version and its date.
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-29
+
 ### Added
 
 - `map-repair --unit-skins`: a map that imports the old layout of `Units\UnitUI.slk` or `Units\UnitWeapons.slk` gets the art those tables carried (models, sounds, scale, tint, shadows, weapon sounds, missile points) written into `Units\UnitSkin.txt` and `Units\UnitWeaponsSkin.txt`, where the current game reads it; a value the game's own skin file already has is left out, and a skin file the map ships is kept line for line (#221).
@@ -372,7 +374,8 @@ with the game's own field schema, GUI and custom text triggers, JASS and Lua
 scripts, MDL/MDX models, BLP/DDS/TGA/BMP/TIFF/PNG images, replays, UI and
 effect files, and the CASC storage of an installed game.
 
-[Unreleased]: https://github.com/Bekhouche/wc3files/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/Bekhouche/wc3files/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/Bekhouche/wc3files/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Bekhouche/wc3files/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/Bekhouche/wc3files/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Bekhouche/wc3files/compare/v0.13.0...v0.14.0
