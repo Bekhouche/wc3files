@@ -593,7 +593,8 @@ that starts with `// wc3files:`, such as `// wc3files: UnnamedFlags 24,` in
 a `GeosetAnim` block, or the order of the MDX chunks in the `Version` block
 (`// wc3files: ChunkOrder VERS MODL SEQS ...,`), or the static value of a
 field written as a track (`// wc3files: static Alpha 0.25,`, since MDX keeps
-both). Other MDL tools skip it as
+both), or the flags of a node when its block does not give them back
+(`// wc3files: NodeFlags 256,`). Other MDL tools skip it as
 a comment; wc3files reads it back, so the MDX written from that MDL keeps
 the data.
 
