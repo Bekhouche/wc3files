@@ -883,3 +883,85 @@ class TestMdlKeepsMdxData(unittest.TestCase):
         self.assertEqual((emitter['heightAbove'], emitter['emissionRate'], emitter['gravity']),
                          (10.0, 20, 4.0))
         self.assertSurvives(model)
+
+    def assertHidden(self, model, line, path, value):
+        """`line` is written for the static value behind a track, and the
+        value at `path` in the model comes back with it (#423)."""
+        text = save_mdl(model)
+        self.assertIn(line, text)
+        again = load_mdl(text)
+        for key in path:
+            again = again[key]
+        self.assertEqual(again, value)
+        self.assertSurvives(model)
+
+    def test_geoset_animation_static_behind_track(self):
+        model = self.model(
+            'GeosetAnim {\n'
+            '\tAlpha' + self.TRACK % (1, 0) +
+            '\tColor 1 {\n\t\tDontInterp,\n\t\t0: { 0.1, 0.2, 0.3 },\n\t}\n'
+            '\tGeosetId 0,\n'
+            '}\n')
+        anim = model['geosetAnimations'][-1]
+        anim.update(alpha=0.25, color=[1.0, 0.5, 0.25])
+        index = len(model['geosetAnimations']) - 1
+        self.assertHidden(model, '\t// wc3files: static Alpha 0.25,\n',
+                          ('geosetAnimations', index, 'alpha'), 0.25)
+        self.assertHidden(model, '\t// wc3files: static Color { 1, 0.5, 0.25 },\n',
+                          ('geosetAnimations', index, 'color'), [1.0, 0.5, 0.25])
+        # the value the reader gives anyway is not written
+        anim.update(alpha=1.0, color=[1.0, 1.0, 1.0])
+        self.assertNotIn('wc3files: static', save_mdl(model))
+
+    def test_layer_static_behind_track(self):
+        model = self.model(
+            'Textures 1 {\n\tBitmap {\n\t\tImage "Textures\\White.blp",\n\t}\n}\n'
+            'Materials 1 {\n\tMaterial {\n\t\tLayer {\n'
+            '\t\t\tFilterMode Blend,\n'
+            '\t\t\tTextureID' + self.TRACK % (0, 0) +
+            '\t\t\tAlpha' + self.TRACK % (1, 0) +
+            '\t\t}\n\t}\n}\n')
+        layer = model['materials'][0]['layers'][0]
+        layer.update(alpha=0.5, textureId=7)
+        self.assertHidden(model, '\t\t\t// wc3files: static Alpha 0.5,\n',
+                          ('materials', 0, 'layers', 0, 'alpha'), 0.5)
+        self.assertHidden(model, '\t\t\t// wc3files: static TextureID 7,\n',
+                          ('materials', 0, 'layers', 0, 'textureId'), 7)
+
+    def test_particle_emitter2_static_behind_track(self):
+        model = self.model(
+            'ParticleEmitter2 "Sparks" {\n'
+            '\tObjectId 5,\n'
+            '\tEmissionRate' + self.TRACK % (10, 0) +
+            '\tWidth' + self.TRACK % (5, 8) +
+            '}\n')
+        model['particleEmitters2'][0].update(emissionRate=30.0, width=12.5)
+        self.assertHidden(model, '\t// wc3files: static EmissionRate 30,\n',
+                          ('particleEmitters2', 0, 'emissionRate'), 30.0)
+        self.assertHidden(model, '\t// wc3files: static Width 12.5,\n',
+                          ('particleEmitters2', 0, 'width'), 12.5)
+
+    def test_ribbon_emitter_static_behind_track(self):
+        model = self.model(
+            'RibbonEmitter "Trail" {\n'
+            '\tObjectId 5,\n'
+            '\tAlpha' + self.TRACK % (1, 0.5) +
+            '\tTextureSlot' + self.TRACK % (0, 3) +
+            '\tEmissionRate 20,\n'
+            '}\n')
+        model['ribbonEmitters'][0].update(alpha=0.0, textureSlot=2)
+        self.assertHidden(model, '\t// wc3files: static Alpha 0,\n',
+                          ('ribbonEmitters', 0, 'alpha'), 0.0)
+        self.assertHidden(model, '\t// wc3files: static TextureSlot 2,\n',
+                          ('ribbonEmitters', 0, 'textureSlot'), 2)
+
+    def test_light_static_behind_track(self):
+        model = self.model(
+            'Light "Lamp" {\n'
+            '\tObjectId 5,\n'
+            '\tOmnidirectional,\n'
+            '\tIntensity' + self.TRACK % (1, 2) +
+            '}\n')
+        model['lights'][0]['intensity'] = 20.0
+        self.assertHidden(model, '\t// wc3files: static Intensity 20,\n',
+                          ('lights', 0, 'intensity'), 20.0)

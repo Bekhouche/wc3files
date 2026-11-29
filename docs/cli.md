@@ -591,7 +591,9 @@ wc3files model-info Footman.mdx                    # version, sequences, texture
 Data an MDX model has but MDL has no syntax for is written in a comment
 that starts with `// wc3files:`, such as `// wc3files: UnnamedFlags 24,` in
 a `GeosetAnim` block, or the order of the MDX chunks in the `Version` block
-(`// wc3files: ChunkOrder VERS MODL SEQS ...,`). Other MDL tools skip it as
+(`// wc3files: ChunkOrder VERS MODL SEQS ...,`), or the static value of a
+field written as a track (`// wc3files: static Alpha 0.25,`, since MDX keeps
+both). Other MDL tools skip it as
 a comment; wc3files reads it back, so the MDX written from that MDL keeps
 the data.
 
