@@ -599,7 +599,8 @@ it is not the order MDL writes them in (`// wc3files: TrackOrder KP2V KP2E,`),
 or the bytes a name field holds after its end (`// wc3files: Padding "" 252:504452,`,
 as offset:hex runs, kept only while the text is unchanged), or the bytes
 of a name that is not UTF-8 (`// wc3files: Bytes "Ma�z" 4d61ed7a,`,
-the same way), or a chunk
+the same way), or the bits of a NaN float that is neither `nan` nor `-nan`
+(`// wc3files: NaNBits ffffff00,` after the line that has it), or a chunk
 MDX has and wc3files does not know, with its bytes in hex
 (`// wc3files: UnknownChunk MDVI 0100...,` in the `Version` block).
 Other MDL tools skip it as

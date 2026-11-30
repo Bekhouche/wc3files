@@ -1,6 +1,7 @@
 """Real tests for wc3files.mdl: MDL (text) and MDX (binary) both round-trip
 through the same shared model IR, cross-checked against each other."""
 import os
+import struct
 import tempfile
 import unittest
 
@@ -1120,3 +1121,25 @@ class TestMdlKeepsMdxData(unittest.TestCase):
         self.assertSurvives(model)
         edited = load_mdl(text.replace('Model "Ma�z con Arrow"', 'Model "Maiz"'))
         self.assertEqual(load_mdx(save_mdx(edited))['name'].raw, b'Maiz'.ljust(80, b'\x00'))
+
+    @staticmethod
+    def nan(bits):
+        return struct.unpack('<f', struct.pack('<I', bits))[0]
+
+    def test_nan_bit_patterns(self):
+        """NaNs come back with their bits: -nan for the sign, a NaNBits
+        comment for any other pattern than the default one (#429)."""
+        model = self.model('')
+        values = [self.nan(0xFFC00000), self.nan(0x7FC00000), 1.0,
+                  self.nan(0xFFFFFF00), 2.0, self.nan(0x7FC00001)]
+        model['extent']['minimum'] = values[:3]
+        model['extent']['maximum'] = values[3:]
+        text = save_mdl(model)
+        self.assertIn('\tMinimumExtent { -nan, nan, 1 },\n', text)
+        self.assertIn('\tMaximumExtent { -nan, 2, nan },\n'
+                      '\t// wc3files: NaNBits ffffff00 7fc00001,\n', text)
+        self.assertNotIn('\x00', text)
+        self.assertSurvives(model)
+        extent = load_mdl(text)['extent']
+        self.assertEqual([struct.pack('<f', v) for v in extent['minimum'] + extent['maximum']],
+                         [struct.pack('<f', v) for v in values])
