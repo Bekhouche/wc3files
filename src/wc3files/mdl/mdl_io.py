@@ -8,6 +8,7 @@ import struct
 import threading
 
 from .mdx_io import empty_model
+from .stream import FixedString
 
 _NUMBER = re.compile(r'^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$'
                      r'|^[+-]?(?:nan|inf(?:inity)?)$', re.IGNORECASE)
@@ -41,9 +42,12 @@ class MdlTokenizer:
         # inside a string stays part of it. They used to be cut from each
         # line before tokenizing: an attachment path holding a URL lost its
         # closing quote, and the parser read on into the next block.
-        if EXTENSION_COMMENT in text:
+        extended = EXTENSION_COMMENT in text
+        if extended:
             text = text.replace(EXTENSION_COMMENT, '')
         self._tokens = list(filter(None, _TOKEN.findall(text)))
+        if extended and 'Padding' in self._tokens:
+            self._tokens = _attach_padding(self._tokens)
         self._i = 0
 
     def peek(self):
@@ -66,6 +70,69 @@ class MdlTokenizer:
 
     def remaining(self):
         return self._i < len(self._tokens)
+
+
+class _PaddedToken(str):
+    """A string token followed by `// wc3files: Padding ...,`: the runs of
+    bytes after the terminator of the fixed-length field it came from."""
+    __slots__ = ('runs',)
+
+    def __new__(cls, token, runs):
+        self = super().__new__(cls, token)
+        self.runs = runs
+        return self
+
+
+def _attach_padding(tokens):
+    """`tokens` with each `Padding "<text>" <offset:hex> ...,` entry taken
+    out and given to the string token before it (#426). The entry sits on
+    the line after its string, so no parser has to know about it. It holds
+    the text it was written for: once the string is edited, the bytes
+    belong to another text and are dropped."""
+    out = []
+    last = None
+    i, n = 0, len(tokens)
+    while i < n:
+        token = tokens[i]
+        if token == 'Padding' and last is not None:
+            j = i + 2
+            runs = []
+            while j < n and tokens[j] != ',':
+                offset, _, data = tokens[j].partition(':')
+                runs.append((int(offset), bytes.fromhex(data)))
+                j += 1
+            if i + 1 < n and tokens[i + 1] == out[last]:
+                out[last] = _PaddedToken(out[last], runs)
+            last = None
+            i = j + 1
+            continue
+        if token[0] == '"':
+            last = len(out)
+        out.append(token)
+        i += 1
+    return out
+
+
+def _padding_lines(value, pad):
+    """`// wc3files: Padding "" 252:504452,` for a fixed-length field whose
+    bytes after the terminator are not all zeros, as offset:hex runs of the
+    non-zero bytes. MDL holds only the text, so these bytes came back as
+    zeros (#426): 437 of 5,320 corpus models have `PDR` at byte 252 of an
+    empty animation file name. A text that is not plain UTF-8 is left to
+    the text itself."""
+    raw = getattr(value, 'raw', None)
+    if not raw:
+        return []
+    text = str(value).encode('utf-8')
+    if len(raw) <= len(text) or raw[len(text)] or not raw.startswith(text):
+        return []
+    runs = [f'{m.start()}:{m.group().hex()}' for m in _NONZERO.finditer(raw, len(text))]
+    if not runs:
+        return []
+    return [f'{pad}{EXTENSION_COMMENT}Padding "{_escape(value)}" {" ".join(runs)},']
+
+
+_NONZERO = re.compile(rb'[^\x00]+')
 
 
 def load_mdl(text):
@@ -183,6 +250,7 @@ def save_mdl(model):
 
     name = model.get('name', '')
     out.append(f'Model "{_escape(name)}" {{')
+    out.extend(_padding_lines(name, '\t'))
     if model.get('geosets'):
         out.append(f'\tNumGeosets {len(model["geosets"])},')
     if model.get('geosetAnimations'):
@@ -208,6 +276,13 @@ def save_mdl(model):
     out.append(f'\tMinimumExtent {{ {_fmt_floats(extent.get("minimum") or [0, 0, 0])} }},')
     out.append(f'\tMaximumExtent {{ {_fmt_floats(extent.get("maximum") or [0, 0, 0])} }},')
     out.append(f'\tBoundsRadius { _fmt_num(extent.get("boundsRadius", 0.0)) },')
+    # MDL has no name for the animation file of an MDX's MODL chunk; it was
+    # left out, and with it the bytes after its terminator (#426).
+    animation_file = model.get('animationFile', '')
+    padding = _padding_lines(animation_file, '\t')
+    if animation_file or padding:
+        out.append(f'\t{EXTENSION_COMMENT}AnimationFile "{_escape(animation_file)}",')
+        out.extend(padding)
     out.append('}')
 
     sequences = model.get('sequences') or []
@@ -230,6 +305,7 @@ def save_mdl(model):
         for texture in textures:
             out.append('\tBitmap {')
             out.append(f'\t\tImage "{_escape(texture.get("path", ""))}",')
+            out.extend(_padding_lines(texture.get('path'), '\t\t'))
             if texture.get('replaceableId'):
                 out.append(f'\t\tReplaceableId {texture["replaceableId"]},')
             flags = texture.get('flags', 0)
@@ -294,7 +370,9 @@ def save_mdl(model):
     # them: `FaceFX "<target>" { Path "...", }`. They were left out (#377).
     for effect in model.get('faceEffects') or []:
         out.append(f'FaceFX "{_escape(effect.get("target", ""))}" {{')
+        out.extend(_padding_lines(effect.get('target'), '\t'))
         out.append(f'\tPath "{_escape(effect.get("path", ""))}",')
+        out.extend(_padding_lines(effect.get('path'), '\t'))
         out.append('}')
     for event in model.get('eventObjects') or []:
         out.extend(_write_node_block(_write_event_object_lines, event))
@@ -372,7 +450,16 @@ def _parse_number(token):
 def _parse_string(token):
     if token.startswith('"') and token.endswith('"'):
         # \\ and \" back to \ and "; any other backslash is kept
-        return _UNESCAPE.sub(r'\1', token[1:-1])
+        text = _UNESCAPE.sub(r'\1', token[1:-1])
+        runs = getattr(token, 'runs', None)
+        if runs:
+            raw = bytearray(text.encode('utf-8'))
+            for offset, data in runs:
+                if len(raw) < offset + len(data):
+                    raw.extend(bytes(offset + len(data) - len(raw)))
+                raw[offset:offset + len(data)] = data
+            return FixedString(text, bytes(raw))
+        return text
     return token
 
 
@@ -470,6 +557,8 @@ def _parse_model(tokens, model):
             model['extent']['boundsRadius'] = float(_parse_number(tokens.next()))
         elif key == 'BlendTime':
             model['blendTime'] = int(_parse_number(tokens.next()))
+        elif key == 'AnimationFile':
+            model['animationFile'] = _parse_string(tokens.next())
         elif tokens.peek() == '{':
             _skip_block(tokens)
         elif tokens.peek() not in (None, '}'):
@@ -1434,8 +1523,10 @@ def _write_popcorn_emitter_lines(emitter):
         lines.append(f'\tReplaceableId {emitter["replaceableId"]},')
     if emitter.get('path'):
         lines.append(f'\tPath "{_escape(emitter["path"])}",')
+        lines.extend(_padding_lines(emitter['path'], '\t'))
     if emitter.get('flags'):
         lines.append(f'\tAnimVisibilityGuide "{_escape(emitter["flags"])}",')
+        lines.extend(_padding_lines(emitter['flags'], '\t'))
     lines.append('}')
     return lines
 
@@ -1990,6 +2081,7 @@ def _parse_collision_shape(tokens):
 
 def _write_sequence_lines(seq):
     lines = [f'\tAnim "{_escape(seq.get("name", ""))}" {{']
+    lines.extend(_padding_lines(seq.get('name'), '\t\t'))
     interval = seq.get('interval') or [0, 0]
     lines.append(f'\t\tInterval {{ {int(interval[0])}, {int(interval[1])} }},')
     if seq.get('flags', 0) & 1:
@@ -2017,6 +2109,7 @@ def _write_material_lines(material):
         lines.append(f'\t\tPriorityPlane {material["priorityPlane"]},')
     if 'shader' in material:
         lines.append(f'\t\tShader "{_escape(material["shader"])}",')
+        lines.extend(_padding_lines(material['shader'], '\t\t'))
     for layer in material.get('layers') or []:
         lines.extend(_with_track_order(*_recorded(_write_layer_lines, layer), layer, '\t\t\t'))
     lines.append('\t}')
@@ -2248,6 +2341,7 @@ def _write_geoset_lines(geoset, version=800):
         lines.append(f'\tLevelOfDetail {geoset["levelOfDetail"]},')
     if 'name' in geoset:
         lines.append(f'\tName "{_escape(geoset["name"])}",')
+        lines.extend(_padding_lines(geoset['name'], '\t'))
     lines.append('}')
     return lines
 
@@ -2319,8 +2413,12 @@ def _with_node_flags(lines, obj):
 
 def _write_node_block(writer, obj):
     """The block `writer` gives for the node object `obj`, with the node
-    flags and the track order it would lose (#424, #425)."""
+    flags, the track order and the bytes after its name (#424, #425,
+    #426)."""
     lines, written = _recorded(writer, obj)
+    padding = _padding_lines((obj.get('node') or {}).get('name'), '\t')
+    if padding:
+        lines[1:1] = padding
     return _with_track_order(_with_node_flags(lines, obj), written, obj)
 
 
@@ -2420,6 +2518,7 @@ def _write_attachment_lines(attachment):
     lines.extend(_write_node_lines(node))
     if attachment.get('path'):
         lines.append(f'\tPath "{_escape(attachment["path"])}",')
+        lines.extend(_padding_lines(attachment['path'], '\t'))
     lines.append(f'\tAttachmentID {attachment.get("attachmentId", 0)},')
     tracks = attachment.get('tracks') or {}
     if 'KATV' in tracks:
@@ -2435,6 +2534,7 @@ def _write_particle_emitter_lines(emitter):
     lines.extend(_write_flag_lines(node.get('flags', 0), _EMITTER_FLAGS))
     lines.extend(_write_field_lines(emitter, _EMITTER_FIELDS))
     lines.append(f'\tPath "{_escape(emitter.get("spawnModelFileName", ""))}",')
+    lines.extend(_padding_lines(emitter.get('spawnModelFileName'), '\t'))
     lines.append('}')
     return lines
 
@@ -2505,6 +2605,7 @@ def _write_event_object_lines(event):
 
 def _write_camera_lines(camera):
     lines = [f'Camera "{_escape(camera.get("name", ""))}" {{']
+    lines.extend(_padding_lines(camera.get('name'), '\t'))
     # The tracks are written as mdx-m3-viewer writes them; they used to be
     # left out (#361).
     tracks = camera.get('tracks') or {}

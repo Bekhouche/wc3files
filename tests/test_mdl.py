@@ -8,6 +8,7 @@ import _helpers
 from wc3files import ModelFile
 from wc3files.mdl.mdx_io import empty_model, save_mdx, load_mdx
 from wc3files.mdl.mdl_io import save_mdl, load_mdl
+from wc3files.mdl.stream import FixedString
 
 
 class TestModelRoundTrip(unittest.TestCase):
@@ -1041,3 +1042,38 @@ class TestMdlKeepsMdxData(unittest.TestCase):
                 model = self.model(text)
                 self.assertNotIn('TrackOrder', save_mdl(model))
                 self.assertTrackOrder(model, path, order)
+
+    PDR = b'\x00' * 252 + b'PDR' + b'\x00' * 5
+
+    def padded_model(self):
+        model = self.model(
+            'Textures 1 {\n\tBitmap {\n\t\tImage "White.blp",\n\t}\n}\n'
+            'Bone "Root" {\n\tObjectId 5,\n\tGeosetId Multiple,\n\tGeosetAnimId None,\n}\n')
+        model['animationFile'] = FixedString('', self.PDR)
+        model['bones'][-1]['node']['name'] = FixedString('Root', b'Root\x00\x00ab' + b'\x00' * 72)
+        texture = model['textures'][0]['path']
+        model['textures'][0]['path'] = FixedString(texture, (texture.encode() + b'\x00\x07')
+                                                   .ljust(260, b'\x00'))
+        return model
+
+    def test_name_padding(self):
+        model = self.padded_model()
+        text = save_mdl(model)
+        self.assertIn('\t// wc3files: AnimationFile "",\n\t// wc3files: Padding "" 252:504452,\n', text)
+        self.assertIn('Bone "Root" {\n\t// wc3files: Padding "Root" 6:6162,\n', text)
+        offset = len(model['textures'][0]['path']) + 1
+        self.assertIn(f'\t\t// wc3files: Padding "White.blp" {offset}:07,\n', text)
+        self.assertEqual(load_mdl(text)['animationFile'].raw, self.PDR.rstrip(b'\x00'))
+        self.assertSurvives(model)
+
+    def test_name_padding_after_an_edit(self):
+        """An edited text gets clean padding, since the old bytes belong to
+        the old text."""
+        text = save_mdl(self.padded_model()).replace('Bone "Root"', 'Bone "Spine"')
+        name = load_mdx(save_mdx(load_mdl(text)))['bones'][-1]['node']['name']
+        self.assertEqual(name.raw, b'Spine'.ljust(80, b'\x00'))
+
+    def test_clean_padding_gets_no_comment(self):
+        text = save_mdl(self.model(''))
+        self.assertNotIn('Padding', text)
+        self.assertNotIn('AnimationFile', text)
