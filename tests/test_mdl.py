@@ -993,3 +993,51 @@ class TestMdlKeepsMdxData(unittest.TestCase):
                 model = self.model(self.NODES[kind])
                 model[kind][-1]['node']['flags'] = flags
                 self.assertNotIn('NodeFlags', save_mdl(model))
+
+    def assertTrackOrder(self, model, path, order):
+        """The tracks at `path` in MDX order `order` come back in it (#425)."""
+        obj = model
+        for key in path:
+            obj = obj[key]
+        obj['tracks'] = {tag: obj['tracks'][tag] for tag in order}
+        text = save_mdl(model)
+        self.assertIn(f'// wc3files: TrackOrder {" ".join(order)},', text)
+        again = load_mdl(text)
+        for key in path:
+            again = again[key]
+        self.assertEqual(list(again['tracks']), order)
+        self.assertSurvives(model)
+
+    def test_track_order(self):
+        cases = (
+            ('ParticleEmitter2 "Sparks" {\n\tObjectId 5,\n\tSpeed' + self.TRACK % (1, 2) +
+             '\tEmissionRate' + self.TRACK % (10, 0) + '\tVisibility' + self.TRACK % (1, 0) + '}\n',
+             ('particleEmitters2', 0), ['KP2V', 'KP2E', 'KP2S']),
+            ('Bone "Root" {\n\tObjectId 5,\n\tGeosetId Multiple,\n\tGeosetAnimId None,\n'
+             '\tRotation 1 {\n\t\tLinear,\n\t\t0: { 0, 0, 0, 1 },\n\t}\n'
+             '\tScaling 1 {\n\t\tLinear,\n\t\t0: { 1, 1, 1 },\n\t}\n}\n',
+             ('bones', -1, 'node'), ['KGSC', 'KGRT']),
+            ('RibbonEmitter "Trail" {\n\tObjectId 5,\n\tHeightAbove' + self.TRACK % (1, 2) +
+             '\tVisibility' + self.TRACK % (1, 0) + '\tEmissionRate 20,\n}\n',
+             ('ribbonEmitters', 0), ['KRVS', 'KRHA']),
+            ('Light "Lamp" {\n\tObjectId 5,\n\tOmnidirectional,\n\tIntensity' + self.TRACK % (1, 2) +
+             '\tVisibility' + self.TRACK % (1, 0) + '}\n',
+             ('lights', 0), ['KLAV', 'KLAI']),
+            ('Camera "Portrait" {\n\tPosition { 100, 0, 50 },\n'
+             '\tTranslation 1 {\n\t\tLinear,\n\t\t0: { 0, 0, 0 },\n\t}\n'
+             '\tRotation 1 {\n\t\tLinear,\n\t\t0: 0,\n\t}\n'
+             '\tFieldOfView 0.7,\n\tFarClip 1000,\n\tNearClip 8,\n'
+             '\tTarget {\n\t\tPosition { 0, 0, 50 },\n'
+             '\t\tTranslation 1 {\n\t\t\tLinear,\n\t\t\t0: { 0, 0, 5 },\n\t\t}\n\t}\n}\n',
+             ('cameras', 0), ['KCTR', 'KTTR', 'KCRL']),
+            ('Textures 1 {\n\tBitmap {\n\t\tImage "Textures\\White.blp",\n\t}\n}\n'
+             'Materials 1 {\n\tMaterial {\n\t\tLayer {\n\t\t\tFilterMode Blend,\n'
+             '\t\t\tTextureID' + self.TRACK % (0, 0) + '\t\t\tAlpha' + self.TRACK % (1, 0) +
+             '\t\t}\n\t}\n}\n',
+             ('materials', 0, 'layers', 0), ['KMTA', 'KMTF']),
+        )
+        for text, path, order in cases:
+            with self.subTest(path=path):
+                model = self.model(text)
+                self.assertNotIn('TrackOrder', save_mdl(model))
+                self.assertTrackOrder(model, path, order)
