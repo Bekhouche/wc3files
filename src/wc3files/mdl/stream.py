@@ -125,12 +125,14 @@ class BinaryStream:
         # is why models read correctly and still would not write back
         # unchanged. The original bytes go back when the text has not been
         # edited; an edited value is re-encoded cleanly, since the old padding
-        # would then belong to a different string.
+        # would then belong to a different string. A value read from MDL
+        # carries only the bytes up to the last non-zero one (#426), so a
+        # shorter `raw` is padded with zeros.
         raw = getattr(value, 'raw', None)
-        if (raw is not None and len(raw) == length
+        if (raw is not None and len(raw) <= length
                 and raw.split(b'\x00', 1)[0].decode('utf-8', errors='replace')
                 == str(value)):
-            self.write_bytes(raw)
+            self.write_bytes(raw + b'\x00' * (length - len(raw)))
             return
         encoded = (value or '').encode('utf-8', errors='replace')[:length]
         self.write_bytes(encoded + b'\x00' * (length - len(encoded)))

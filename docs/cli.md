@@ -595,7 +595,9 @@ a `GeosetAnim` block, or the order of the MDX chunks in the `Version` block
 field written as a track (`// wc3files: static Alpha 0.25,`, since MDX keeps
 both), or the flags of a node when its block does not give them back
 (`// wc3files: NodeFlags 256,`), or the order of an object's tracks when
-it is not the order MDL writes them in (`// wc3files: TrackOrder KP2V KP2E,`).
+it is not the order MDL writes them in (`// wc3files: TrackOrder KP2V KP2E,`),
+or the bytes a name field holds after its end (`// wc3files: Padding "" 252:504452,`,
+as offset:hex runs, kept only while the text is unchanged).
 Other MDL tools skip it as
 a comment; wc3files reads it back, so the MDX written from that MDL keeps
 the data.
