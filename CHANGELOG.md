@@ -23,6 +23,7 @@ section to the new version and its date.
 ### Added
 
 - A test of every fixed-length name and path field through MDL, 23 fields in all, with bytes after the text and with text that is not UTF-8; the tests of #426 and #427 checked three. A test with two unknown chunks of one tag (#437).
+- A test of every track through MDL: all 21 objects of a version 1600 model that have tracks, with all of them in two orders other than the one MDL writes, a static value behind each track that keeps one, and node flags MDL has no names for on the ten node kinds. The tests of #423, #424 and #425 checked a few objects each (#439).
 
 ## [0.17.0] - 2026-11-29
 
