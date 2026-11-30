@@ -10,6 +10,7 @@ from wc3files import ModelFile
 from wc3files.mdl.mdx_io import empty_model, save_mdx, load_mdx
 from wc3files.mdl.mdl_io import save_mdl, load_mdl
 from wc3files.mdl.stream import FixedString
+from wc3files.mdl.tracks import TRACK_VALUE_SIZE
 
 
 class TestModelRoundTrip(unittest.TestCase):
@@ -1246,3 +1247,94 @@ class TestMdlKeepsMdxData(unittest.TestCase):
         self.assertIn('\tMinimumExtent { nan, -nan, 0 },\n', text)
         self.assertNotIn('NaNBits', text)
         self.assertSurvives(model)
+
+    def track_tags(self):
+        """(object, tags, statics) for every object of a version 1600 model
+        that has tracks: all its track tags, and for each tag the key of
+        the static value MDX keeps behind it."""
+        from wc3files.mdl.mdl_io import (_EMITTER2_FIELDS, _EMITTER_FIELDS, _LAYER_FIELDS,
+                                         _LIGHT_FIELDS, _POPCORN_FIELDS, _RIBBON_FIELDS)
+
+        def table(fields):
+            return {tag: key for tag, _, key in fields.values() if tag}
+
+        model = self.hd_model(
+            self.NAMED +
+            'GeosetAnim {\n\tGeosetId 0,\n}\n'
+            'TextureAnims 1 {\n\tTVertexAnim {\n\t}\n}\n')
+        model['version'] = 1600
+        # the colour flag, which the reader sets for a Color track
+        model['geosetAnimations'][0]['flags'] = 2
+        node = {'KGTR': None, 'KGRT': None, 'KGSC': None}
+        objects = []
+        for kind in ('bones', 'helpers', 'lights', 'attachments', 'particleEmitters',
+                     'particleEmitters2', 'ribbonEmitters', 'eventObjects',
+                     'collisionShapes', 'particleEmittersPopcorn'):
+            for obj in model[kind]:
+                objects.append((obj['node'], node))
+        objects += [(anim, {'KGAO': 'alpha', 'KGAC': 'color'}) for anim in model['geosetAnimations']]
+        layers = [layer for material in model['materials'] for layer in material['layers']]
+        objects += [(layer, dict({'KMTA': 'alpha'}, **table(_LAYER_FIELDS))) for layer in layers]
+        # From version 1100 the texture ID and its track are in each of the
+        # layer's texture entries.
+        objects += [(entry, {'KMTF': 'textureId'}) for layer in layers for entry in layer['textures']]
+        objects += [(anim, {'KTAT': None, 'KTAR': None, 'KTAS': None})
+                    for anim in model['textureAnimations']]
+        objects += [(obj, table(_LIGHT_FIELDS)) for obj in model['lights']]
+        objects += [(obj, {'KATV': None}) for obj in model['attachments']]
+        objects += [(obj, table(_EMITTER_FIELDS)) for obj in model['particleEmitters']]
+        objects += [(obj, table(_EMITTER2_FIELDS)) for obj in model['particleEmitters2']]
+        objects += [(obj, table(_RIBBON_FIELDS)) for obj in model['ribbonEmitters']]
+        objects += [(obj, {'KCTR': None, 'KCRL': None, 'KTTR': None}) for obj in model['cameras']]
+        objects += [(obj, table(_POPCORN_FIELDS)) for obj in model['particleEmittersPopcorn']]
+        return model, objects
+
+    @staticmethod
+    def make_track(tag, number):
+        kind = TRACK_VALUE_SIZE[tag][0]
+        value = {'f32': number + 0.5, 'u32': number, 'f32x3': [number, 1.0, 2.0],
+                 'f32x4': [0.0, 0.0, 0.0, 1.0]}[kind]
+        keys = [{'frame': frame, 'value': value} for frame in (0, 100)]
+        return {'interpolationType': 1, 'globalSequenceId': 0xFFFFFFFF, 'keys': keys}
+
+    def test_every_track(self):
+        """Every object with tracks, with all of them in an order other
+        than the one MDL writes (#425), a static value behind each track
+        that has one (#423), and node flags MDL has no names for (#424),
+        comes back byte for byte."""
+        for case in ('reversed', 'rotated'):
+            with self.subTest(case=case):
+                model, objects = self.track_tags()
+                self.assertEqual(len(objects), 21)
+                for number, (obj, tags) in enumerate(objects):
+                    order = list(tags)[::-1] if case == 'reversed' else list(tags)[1:] + list(tags)[:1]
+                    obj['tracks'] = {tag: self.make_track(tag, number) for tag in order}
+                    for tag, key in tags.items():
+                        if key is None:
+                            continue
+                        kind = TRACK_VALUE_SIZE[tag][0]
+                        if key == '_rgb':
+                            obj['color'][:3] = [0.25, 0.5, 0.75]
+                        elif key == '_alpha':
+                            obj['color'][3] = 0.375
+                        elif kind == 'u32':
+                            obj[key] = 3
+                        elif kind == 'f32x3':
+                            obj[key] = [0.25, 0.5, 0.75]
+                        else:
+                            obj[key] = 0.375 + number
+                    if 'flags' in obj and 'tracks' in obj and 'objectId' in obj:
+                        # a node: unnamed high bits, and no type bit
+                        obj['flags'] = (obj['flags'] & ~0x7F00) | 0xC0000000
+                text = save_mdl(model)
+                self.assertGreater(text.count('// wc3files: TrackOrder '), 10)
+                self.assertGreater(text.count('// wc3files: static '), 20)
+                back = load_mdl(text)
+                for kind in ('bones', 'helpers', 'lights', 'attachments', 'particleEmitters',
+                             'particleEmitters2', 'ribbonEmitters', 'eventObjects',
+                             'collisionShapes', 'particleEmittersPopcorn'):
+                    self.assertEqual([obj['node']['flags'] for obj in back[kind]],
+                                     [obj['node']['flags'] for obj in model[kind]], kind)
+                    self.assertEqual([list(obj['node']['tracks']) for obj in back[kind]],
+                                     [list(obj['node']['tracks']) for obj in model[kind]], kind)
+                self.assertSurvives(model)
