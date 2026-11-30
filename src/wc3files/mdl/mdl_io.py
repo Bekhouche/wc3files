@@ -1525,6 +1525,8 @@ def _parse_light(tokens):
             key = tokens.next()
         if key in _LIGHT_TYPES:
             light['type'] = _LIGHT_TYPES[key]
+        elif key == 'LightType':
+            light['type'] = int(_parse_number(tokens.next()))
         elif key in _LIGHT_FIELDS:
             tag, kind, field = _LIGHT_FIELDS[key]
             if _is_animated_track(tokens):
@@ -2609,8 +2611,13 @@ def _write_light_lines(light):
     node = light.get('node') or {}
     lines = [f'Light "{_escape(node.get("name", ""))}" {{']
     lines.extend(_write_node_lines(node))
-    type_name = {0: 'Omnidirectional', 1: 'Directional', 2: 'Ambient'}.get(light.get('type', 0), 'Omnidirectional')
-    lines.append(f'\t{type_name},')
+    light_type = light.get('type', 0)
+    type_name = {0: 'Omnidirectional', 1: 'Directional', 2: 'Ambient'}.get(light_type)
+    lines.append(f'\t{type_name or "Omnidirectional"},')
+    if type_name is None:
+        # A type MDL has no name for came back as 0: 512 on 9 lights of 9
+        # corpus models (#443). Other tools read the light as omnidirectional.
+        lines.append(f'\t{EXTENSION_COMMENT}LightType {light_type},')
     # A field with a track is written as the track. It used to be written as
     # its static value only, so every animated light lost its animation.
     tracks = light.get('tracks') or {}

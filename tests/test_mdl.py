@@ -978,6 +978,22 @@ class TestMdlKeepsMdxData(unittest.TestCase):
         self.assertHidden(model, '\t// wc3files: static TextureSlot 2,\n',
                           ('ribbonEmitters', 0, 'textureSlot'), 2)
 
+    def test_light_type_mdl_has_no_name_for(self):
+        """Type 512 came back as 0, Omnidirectional (#443)."""
+        for version in (800, 1000):
+            with self.subTest(version=version):
+                model = self.model(self.NODES['lights'])
+                model['version'] = version
+                model['lights'][-1]['type'] = 512
+                text = save_mdl(model)
+                self.assertIn('\tOmnidirectional,\n\t// wc3files: LightType 512,\n', text)
+                self.assertEqual(load_mdl(text)['lights'][-1]['type'], 512)
+                self.assertSurvives(model)
+        for light_type in (0, 1, 2):
+            model['lights'][-1]['type'] = light_type
+            self.assertNotIn('LightType', save_mdl(model))
+            self.assertSurvives(model)
+
     def test_light_static_behind_track(self):
         model = self.model(
             'Light "Lamp" {\n'
