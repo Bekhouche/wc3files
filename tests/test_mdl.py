@@ -1126,20 +1126,43 @@ class TestMdlKeepsMdxData(unittest.TestCase):
     def nan(bits):
         return struct.unpack('<f', struct.pack('<I', bits))[0]
 
+    @staticmethod
+    def bits(values):
+        return [struct.unpack('<I', struct.pack('<f', v))[0] for v in values]
+
     def test_nan_bit_patterns(self):
         """NaNs come back with their bits: -nan for the sign, a NaNBits
-        comment for any other pattern than the default one (#429)."""
-        model = self.model('')
-        values = [self.nan(0xFFC00000), self.nan(0x7FC00000), 1.0,
-                  self.nan(0xFFFFFF00), 2.0, self.nan(0x7FC00001)]
-        model['extent']['minimum'] = values[:3]
-        model['extent']['maximum'] = values[3:]
+        comment for any other pattern than the default one (#429), in the
+        model extent and in a track key, where the corpus has them."""
+        model = self.model(
+            'Bone "Root" {\n\tObjectId 5,\n\tGeosetId Multiple,\n\tGeosetAnimId None,\n'
+            '\tTranslation 1 {\n\t\tLinear,\n\t\t0: { 0, 0, 0 },\n\t}\n}\n')
+        # a NaN that needs its bits before a default one on the same line
+        minimum = [self.nan(0xFFFFFF00), self.nan(0x7FC00000), 1.0]
+        maximum = [self.nan(0xFFC00000), 2.0, self.nan(0x7FC00001)]
+        key = [self.nan(0xFFFF0000), self.nan(0xFFC00000), self.nan(0x7FC00000)]
+        model['extent']['minimum'] = minimum
+        model['extent']['maximum'] = maximum
+        model['bones'][-1]['node']['tracks']['KGTR']['keys'][0]['value'] = key
         text = save_mdl(model)
-        self.assertIn('\tMinimumExtent { -nan, nan, 1 },\n', text)
+        self.assertIn('\tMinimumExtent { -nan, nan, 1 },\n'
+                      '\t// wc3files: NaNBits ffffff00 7fc00000,\n', text)
         self.assertIn('\tMaximumExtent { -nan, 2, nan },\n'
-                      '\t// wc3files: NaNBits ffffff00 7fc00001,\n', text)
+                      '\t// wc3files: NaNBits ffc00000 7fc00001,\n', text)
+        self.assertIn('\t\t0: { -nan, -nan, nan },\n'
+                      '\t\t// wc3files: NaNBits ffff0000 ffc00000 7fc00000,\n', text)
         self.assertNotIn('\x00', text)
+        back = load_mdl(text)
+        self.assertEqual(self.bits(back['extent']['minimum']), self.bits(minimum))
+        self.assertEqual(self.bits(back['extent']['maximum']), self.bits(maximum))
+        self.assertEqual(self.bits(back['bones'][-1]['node']['tracks']['KGTR']['keys'][0]['value']),
+                         self.bits(key))
         self.assertSurvives(model)
-        extent = load_mdl(text)['extent']
-        self.assertEqual([struct.pack('<f', v) for v in extent['minimum'] + extent['maximum']],
-                         [struct.pack('<f', v) for v in values])
+
+    def test_default_nans_get_no_comment(self):
+        model = self.model('')
+        model['extent']['minimum'] = [self.nan(0x7FC00000), self.nan(0xFFC00000), 0.0]
+        text = save_mdl(model)
+        self.assertIn('\tMinimumExtent { nan, -nan, 0 },\n', text)
+        self.assertNotIn('NaNBits', text)
+        self.assertSurvives(model)

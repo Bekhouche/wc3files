@@ -173,7 +173,11 @@ def _with_nan_bits(lines):
         if '\x00' not in line:
             out.append(line)
             continue
-        bits = _NAN_MARK.findall(line)
+        # The bits of every NaN of the line, marked or not, since the reader
+        # gives them to the line's last NaN tokens in order: with the marked
+        # ones only, `{ nan*, nan, 1 }` gave the bits to the second NaN.
+        bits = [mark or ('ffc00000' if sign else '7fc00000')
+                for sign, mark in _NAN_TOKEN.findall(line)]
         line = _NAN_MARK.sub('', line)
         out.append(line)
         pad = line[:len(line) - len(line.lstrip('\t'))]
@@ -182,6 +186,8 @@ def _with_nan_bits(lines):
 
 
 _NAN_MARK = re.compile('\x00([0-9a-f]{8})')
+# A nan or -nan token, as _fmt_num writes it, with its mark if it has one.
+_NAN_TOKEN = re.compile('(?<![^\\s{,])(-?)nan(?:\x00([0-9a-f]{8}))?(?=[\\s},]|$)')
 
 
 def _padding_lines(value, pad):
