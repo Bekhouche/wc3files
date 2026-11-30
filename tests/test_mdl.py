@@ -533,6 +533,26 @@ class TestMdlKeepsMdxData(unittest.TestCase):
         self.assertEqual((again['flags'], again['color']), (2, [1.0, 0.5, 0.0]))
         self.assertSurvives(model)
 
+    def test_geoset_animation_colour_without_its_flag(self):
+        """A colour other than white without bit 2 was left out and came back
+        white, and a Color track came back with the bit set (#441)."""
+        model = self.model(
+            'GeosetAnim {\n\tstatic Color { 1, 0.5, 0 },\n\tGeosetId 0,\n}\n'
+            'GeosetAnim {\n\tColor 1 {\n\t\tLinear,\n\t\t0: { 1, 0, 0 },\n\t}\n\tGeosetId 0,\n}\n')
+        static, track = model['geosetAnimations'][-2:]
+        static['flags'] = track['flags'] = 0
+        text = save_mdl(model)
+        self.assertEqual(text.count('\t// wc3files: Flags 0,\n'), 2)
+        again = load_mdl(text)['geosetAnimations'][-2:]
+        self.assertEqual([(anim['flags'], anim['color']) for anim in again],
+                         [(0, [1.0, 0.5, 0.0]), (0, [1.0, 1.0, 1.0])])
+        self.assertSurvives(model)
+        # white without the bit is not written, and needs no flags
+        static['color'] = [1.0, 1.0, 1.0]
+        del track['tracks']['KGAC']
+        self.assertNotIn('Flags 0', save_mdl(model))
+        self.assertSurvives(model)
+
     def test_geoset_animation_unnamed_flags(self):
         model = self.model('GeosetAnim {\n\tstatic Color { 1, 1, 0 },\n\tGeosetId 0,\n}\n')
         model['geosetAnimations'][-1]['flags'] = 26
@@ -1263,8 +1283,8 @@ class TestMdlKeepsMdxData(unittest.TestCase):
             'GeosetAnim {\n\tGeosetId 0,\n}\n'
             'TextureAnims 1 {\n\tTVertexAnim {\n\t}\n}\n')
         model['version'] = 1600
-        # the colour flag, which the reader sets for a Color track
-        model['geosetAnimations'][0]['flags'] = 2
+        # a Color track without the colour flag (#441)
+        model['geosetAnimations'][0]['flags'] = 0
         node = {'KGTR': None, 'KGRT': None, 'KGSC': None}
         objects = []
         for kind in ('bones', 'helpers', 'lights', 'attachments', 'particleEmitters',
