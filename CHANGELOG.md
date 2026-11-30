@@ -20,6 +20,10 @@ section to the new version and its date.
 - Names that are not UTF-8 survive MDL. They are read with U+FFFD for each byte UTF-8 cannot read, and came back as those characters: Latin-1 and Korean names in 32 of 5,320 corpus models. The field's bytes are now written in a `// wc3files: Bytes` comment that holds the text, so an edited name is written as UTF-8. MDX -> MDL -> MDX gives the original bytes for 5,277 of 5,320 corpus models (#427).
 - The bits of NaN floats survive MDL. MDL wrote every NaN as `nan`, which reads back as the default NaN 0x7FC00000: 0xFFC00000 in 590 normals and texture coordinates of 9 of 5,320 corpus models, and 0xFFFFFF00 or 0xFFFF0000 in 6, changed. A NaN with the sign bit is now written as `-nan`, as C's printf writes it, and any other pattern in a `// wc3files: NaNBits` comment after its line. MDX -> MDL -> MDX gives the original bytes for 5,292 of 5,320 corpus models (#429).
 
+### Added
+
+- A test of every fixed-length name and path field through MDL, 23 fields in all, with bytes after the text and with text that is not UTF-8; the tests of #426 and #427 checked three. A test with two unknown chunks of one tag (#437).
+
 ## [0.17.0] - 2026-11-29
 
 ### Added

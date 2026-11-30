@@ -1095,6 +1095,20 @@ class TestMdlKeepsMdxData(unittest.TestCase):
         self.assertEqual(load_mdx(save_mdx(load_mdl(text)))['chunkOrder'][:3],
                          ['VERS', 'ABCD', 'EMPT'])
 
+    def test_unknown_chunks_with_the_same_tag(self):
+        """Two unknown chunks with one tag come back in their places (#428)."""
+        model = self.model('')
+        model['unknownChunks'] = [{'tag': 'MDVI', 'data': b'\x01'},
+                                  {'tag': 'MDVI', 'data': b'\x02\x03'}]
+        order = [tag for tag in load_mdx(save_mdx(model))['chunkOrder'] if tag != 'MDVI']
+        model['chunkOrder'] = ['VERS', 'MDVI'] + order[1:] + ['MDVI']
+        self.assertSurvives(model)
+        back = load_mdx(save_mdx(load_mdl(save_mdl(model))))
+        self.assertEqual([tag for tag in back['chunkOrder'] if tag == 'MDVI' or tag == 'VERS'],
+                         ['VERS', 'MDVI', 'MDVI'])
+        self.assertEqual(back['chunkOrder'][1], 'MDVI')
+        self.assertEqual([chunk['data'] for chunk in back['unknownChunks']], [b'\x01', b'\x02\x03'])
+
     def test_unknown_chunk_with_an_odd_tag(self):
         model = self.model('')
         model['unknownChunks'] = [{'tag': 'a b\x01', 'data': b'\x07'}]
@@ -1102,6 +1116,72 @@ class TestMdlKeepsMdxData(unittest.TestCase):
         self.assertIn('// wc3files: UnknownChunk 61206201 07,', text)
         self.assertEqual(load_mdl(text)['unknownChunks'], model['unknownChunks'])
         self.assertSurvives(model)
+
+    # Every kind of object with a fixed-length name or path field.
+    NAMED = (
+        'Textures 1 {\n\tBitmap {\n\t\tImage "Textures\\\\Hero.blp",\n\t}\n}\n'
+        'Materials 1 {\n\tMaterial {\n\t\tShader "Shader_SD_FixedFunction",\n'
+        '\t\tLayer {\n\t\t\tFilterMode None,\n\t\t\tstatic TextureID 0,\n\t\t}\n\t}\n}\n'
+        + GEOSET +
+        'Bone "Root" {\n\tObjectId 0,\n\tGeosetId Multiple,\n\tGeosetAnimId None,\n}\n'
+        'Helper "Mount" {\n\tObjectId 1,\n}\n'
+        'Light "Lamp" {\n\tObjectId 2,\n\tOmnidirectional,\n}\n'
+        'Attachment "Origin Ref" {\n\tObjectId 3,\n\tAttachmentID 0,\n'
+        '\tPath "Abilities\\\\Spells\\\\Aura.mdl",\n}\n'
+        'ParticleEmitter "Smoke" {\n\tObjectId 4,\n\tEmitterUsesMDL,\n'
+        '\tPath "Abilities\\\\Weapons\\\\Smoke.mdl",\n}\n'
+        'ParticleEmitter2 "Glow" {\n\tObjectId 5,\n}\n'
+        'RibbonEmitter "Trail" {\n\tObjectId 6,\n}\n'
+        'EventObject "SNDxFOOT" {\n\tObjectId 7,\n\tEventTrack 1 {\n\t\t100,\n\t}\n}\n'
+        'CollisionShape "Hit" {\n\tObjectId 8,\n\tSphere,\n'
+        '\tVertices 1 {\n\t\t{ 0, 0, 0 },\n\t}\n\tBoundsRadius 5,\n}\n'
+        'ParticleEmitterPopcorn "Fire" {\n\tObjectId 9,\n\tPath "Effects\\\\Fire.pkfx",\n'
+        '\tAnimVisibilityGuide "stand=on",\n}\n'
+        'Camera "Portrait" {\n\tPosition { 1, 2, 3 },\n\tFieldOfView 0.7,\n'
+        '\tFarClip 1000,\n\tNearClip 8,\n\tTarget {\n\t\tPosition { 0, 0, 0 },\n\t}\n}\n'
+        'FaceFX "Head" {\n\tPath "Units\\\\Arthas.facefx",\n}\n')
+
+    def named_fields(self, model):
+        """(object, key) of every string in a fixed-length field."""
+        fields = [(model, 'name'), (model, 'animationFile')]
+        fields += [(seq, 'name') for seq in model['sequences']]
+        fields += [(texture, 'path') for texture in model['textures']]
+        fields += [(material, 'shader') for material in model['materials']]
+        fields += [(geoset, 'name') for geoset in model['geosets']]
+        for kind in ('bones', 'helpers', 'lights', 'attachments', 'particleEmitters',
+                     'particleEmitters2', 'ribbonEmitters', 'eventObjects',
+                     'collisionShapes', 'particleEmittersPopcorn'):
+            fields += [(obj['node'], 'name') for obj in model[kind]]
+        fields += [(obj, 'path') for obj in model['attachments']]
+        fields += [(obj, 'spawnModelFileName') for obj in model['particleEmitters']]
+        fields += [(obj, key) for obj in model['particleEmittersPopcorn'] for key in ('path', 'flags')]
+        fields += [(camera, 'name') for camera in model['cameras']]
+        fields += [(effect, key) for effect in model['faceEffects'] for key in ('target', 'path')]
+        return fields
+
+    def test_every_name_field(self):
+        """Bytes after the text (#426) and text that is not UTF-8 (#427)
+        come back in every fixed-length name or path field."""
+        for case in ('padding', 'not utf-8'):
+            with self.subTest(case=case):
+                # version 1000: the material shader is in the MDX there
+                model = self.hd_model(self.NAMED)
+                model['version'] = 1000
+                model['geosets'][0]['name'] = 'Body'
+                fields = self.named_fields(model)
+                self.assertEqual(len(fields), 23)
+                for number, (obj, key) in enumerate(fields):
+                    text = (obj.get(key) or '').encode('utf-8')
+                    if case == 'padding':
+                        raw = text + b'\x00' + bytes([number + 1]) + b'Z'
+                    else:
+                        raw = text + b'\xe9' + bytes([number + 1]) + b'\x00Z'
+                    obj[key] = FixedString(raw.split(b'\x00')[0].decode('utf-8', errors='replace'), raw)
+                binary = save_mdx(model)
+                text = save_mdl(load_mdx(binary))
+                keyword = 'Padding' if case == 'padding' else 'Bytes'
+                self.assertEqual(text.count(f'// wc3files: {keyword} '), 23)
+                self.assertEqual(save_mdx(load_mdl(text)), binary)
 
     def test_names_that_are_not_utf8(self):
         """A Latin-1 and a Korean (CP949) name come back as their bytes,
