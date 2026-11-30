@@ -42,12 +42,18 @@ class MdlTokenizer:
         # inside a string stays part of it. They used to be cut from each
         # line before tokenizing: an attachment path holding a URL lost its
         # closing quote, and the parser read on into the next block.
+        if '\x00' in text:
+            # lines of a block save_mdl reads back before its NaN marks
+            # become NaNBits comments (#429)
+            text = '\n'.join(_with_nan_bits(text.split('\n')))
         extended = EXTENSION_COMMENT in text
         if extended:
             text = text.replace(EXTENSION_COMMENT, '')
         self._tokens = list(filter(None, _TOKEN.findall(text)))
         if extended and ('Padding' in self._tokens or 'Bytes' in self._tokens):
             self._tokens = _attach_padding(self._tokens)
+        if extended and 'NaNBits' in self._tokens:
+            self._tokens = _attach_nan_bits(self._tokens)
         self._i = 0
 
     def peek(self):
@@ -116,6 +122,72 @@ def _attach_padding(tokens):
         out.append(token)
         i += 1
     return out
+
+
+class _NanToken(str):
+    """A `nan` token followed by `// wc3files: NaNBits ...,`: float() on it
+    gives the NaN with those bits, so the readers that call float() on a
+    token directly need no change (#429)."""
+    __slots__ = ('value',)
+
+    def __new__(cls, token, value):
+        self = super().__new__(cls, token)
+        self.value = value
+        return self
+
+    def __float__(self):
+        return self.value
+
+
+def _attach_nan_bits(tokens):
+    """`tokens` with each `NaNBits <hex> ...,` entry taken out and its bit
+    patterns given, in order, to the NaN tokens of the line before it."""
+    out = []
+    nans = []
+    i, n = 0, len(tokens)
+    while i < n:
+        token = tokens[i]
+        if token == 'NaNBits':
+            j = i + 1
+            bits = []
+            while j < n and tokens[j] != ',':
+                bits.append(int(tokens[j], 16))
+                j += 1
+            for index, pattern in zip(nans[len(nans) - len(bits):], bits):
+                out[index] = _NanToken(out[index], _F32.unpack(_U32.pack(pattern))[0])
+            nans = []
+            i = j + 1
+            continue
+        if token.lower().lstrip('+-') == 'nan':
+            nans.append(len(out))
+        out.append(token)
+        i += 1
+    return out
+
+
+def _with_nan_bits(lines):
+    """`lines` with each NaN marked by _fmt_num written as nan or -nan, and
+    a `// wc3files: NaNBits <hex> ...,` line after a line that has one."""
+    out = []
+    for line in lines:
+        if '\x00' not in line:
+            out.append(line)
+            continue
+        # The bits of every NaN of the line, marked or not, since the reader
+        # gives them to the line's last NaN tokens in order: with the marked
+        # ones only, `{ nan*, nan, 1 }` gave the bits to the second NaN.
+        bits = [mark or ('ffc00000' if sign else '7fc00000')
+                for sign, mark in _NAN_TOKEN.findall(line)]
+        line = _NAN_MARK.sub('', line)
+        out.append(line)
+        pad = line[:len(line) - len(line.lstrip('\t'))]
+        out.append(f'{pad}{EXTENSION_COMMENT}NaNBits {" ".join(bits)},')
+    return out
+
+
+_NAN_MARK = re.compile('\x00([0-9a-f]{8})')
+# A nan or -nan token, as _fmt_num writes it, with its mark if it has one.
+_NAN_TOKEN = re.compile('(?<![^\\s{,])(-?)nan(?:\x00([0-9a-f]{8}))?(?=[\\s},]|$)')
 
 
 def _padding_lines(value, pad):
@@ -412,7 +484,10 @@ def save_mdl(model):
         out.append('\t}')
         out.append('}')
 
-    return '\n'.join(out) + '\n'
+    text = '\n'.join(out) + '\n'
+    if '\x00' in text:
+        text = '\n'.join(_with_nan_bits(out)) + '\n'
+    return text
 
 
 def _escape(value):
@@ -420,6 +495,7 @@ def _escape(value):
 
 
 _F32 = struct.Struct('<f')
+_U32 = struct.Struct('<I')
 
 
 def _fmt_num(value):
@@ -430,8 +506,19 @@ def _fmt_num(value):
     came back as 263.29129, so MDX to MDL to MDX changed almost every model.
     Seven is tried first, so values that need no more print as before."""
     if isinstance(value, float):
-        if value != value or value in (float('inf'), float('-inf')):
-            return f'{value:.7g}'          # nan, inf, -inf
+        if value != value:
+            # nan read back as the default NaN 0x7FC00000, so the bits of any
+            # other NaN changed (#429): 0xFFC00000 in 590 normals and texture
+            # coordinates of 9 corpus models, 0xFFFFFF00 and 0xFFFF0000 in 6.
+            # The sign is written as -nan, as C's printf writes it; any other
+            # pattern is marked for save_mdl to write in a NaNBits comment.
+            bits = _U32.unpack(_F32.pack(value))[0]
+            text = '-nan' if bits & 0x80000000 else 'nan'
+            if bits & 0x7FFFFFFF != 0x7FC00000:
+                text += f'\x00{bits:08x}'
+            return text
+        if value in (float('inf'), float('-inf')):
+            return f'{value:.7g}'          # inf, -inf
         try:
             target = _F32.pack(value)
         except OverflowError:
