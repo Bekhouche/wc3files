@@ -1101,3 +1101,22 @@ class TestMdlKeepsMdxData(unittest.TestCase):
         self.assertIn('// wc3files: UnknownChunk 61206201 07,', text)
         self.assertEqual(load_mdl(text)['unknownChunks'], model['unknownChunks'])
         self.assertSurvives(model)
+
+    def test_names_that_are_not_utf8(self):
+        """A Latin-1 and a Korean (CP949) name come back as their bytes,
+        and an edited one is written as UTF-8 (#427)."""
+        model = self.model(
+            'Bone "Root" {\n\tObjectId 5,\n\tGeosetId Multiple,\n\tGeosetAnimId None,\n}\n')
+        latin = 'Ma\xedz con Arrow'.encode('latin-1')
+        korean = '뼈'.encode('cp949') + b'\x00junk'
+        model['name'] = FixedString(latin.decode('utf-8', errors='replace'),
+                                    latin.ljust(80, b'\x00'))
+        model['bones'][-1]['node']['name'] = FixedString(
+            korean.split(b'\x00')[0].decode('utf-8', errors='replace'), korean.ljust(80, b'\x00'))
+        text = save_mdl(model)
+        self.assertIn('Model "Ma�z con Arrow" {\n'
+                      f'\t// wc3files: Bytes "Ma�z con Arrow" {latin.hex()},\n', text)
+        self.assertIn(f'// wc3files: Bytes "{model["bones"][-1]["node"]["name"]}" {korean.hex()},', text)
+        self.assertSurvives(model)
+        edited = load_mdl(text.replace('Model "Ma�z con Arrow"', 'Model "Maiz"'))
+        self.assertEqual(load_mdx(save_mdx(edited))['name'].raw, b'Maiz'.ljust(80, b'\x00'))

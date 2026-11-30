@@ -46,7 +46,7 @@ class MdlTokenizer:
         if extended:
             text = text.replace(EXTENSION_COMMENT, '')
         self._tokens = list(filter(None, _TOKEN.findall(text)))
-        if extended and 'Padding' in self._tokens:
+        if extended and ('Padding' in self._tokens or 'Bytes' in self._tokens):
             self._tokens = _attach_padding(self._tokens)
         self._i = 0
 
@@ -88,18 +88,23 @@ def _attach_padding(tokens):
     out and given to the string token before it (#426). The entry sits on
     the line after its string, so no parser has to know about it. It holds
     the text it was written for: once the string is edited, the bytes
-    belong to another text and are dropped."""
+    belong to another text and are dropped. `Bytes "<text>" <hex>,` is
+    the same for a text that is not UTF-8, with the field's own bytes
+    (#427)."""
     out = []
     last = None
     i, n = 0, len(tokens)
     while i < n:
         token = tokens[i]
-        if token == 'Padding' and last is not None:
+        if token in ('Padding', 'Bytes') and last is not None:
             j = i + 2
             runs = []
             while j < n and tokens[j] != ',':
-                offset, _, data = tokens[j].partition(':')
-                runs.append((int(offset), bytes.fromhex(data)))
+                if token == 'Bytes':
+                    runs = bytes.fromhex(tokens[j])
+                else:
+                    offset, _, data = tokens[j].partition(':')
+                    runs.append((int(offset), bytes.fromhex(data)))
                 j += 1
             if i + 1 < n and tokens[i + 1] == out[last]:
                 out[last] = _PaddedToken(out[last], runs)
@@ -118,13 +123,19 @@ def _padding_lines(value, pad):
     bytes after the terminator are not all zeros, as offset:hex runs of the
     non-zero bytes. MDL holds only the text, so these bytes came back as
     zeros (#426): 437 of 5,320 corpus models have `PDR` at byte 252 of an
-    empty animation file name. A text that is not plain UTF-8 is left to
-    the text itself."""
+    empty animation file name.
+
+    A text that is not UTF-8 is read with U+FFFD for each byte UTF-8 cannot
+    read, and came back as those characters (#427): Latin-1 and Korean
+    names in 32 corpus models. It gets `// wc3files: Bytes "<text>" <hex>,`
+    with the field's bytes up to the last non-zero one."""
     raw = getattr(value, 'raw', None)
     if not raw:
         return []
     text = str(value).encode('utf-8')
-    if len(raw) <= len(text) or raw[len(text)] or not raw.startswith(text):
+    if not raw.startswith(text) or (len(raw) > len(text) and raw[len(text)]):
+        return [f'{pad}{EXTENSION_COMMENT}Bytes "{_escape(value)}" {raw.rstrip(bytes(1)).hex()},']
+    if len(raw) <= len(text):
         return []
     runs = [f'{m.start()}:{m.group().hex()}' for m in _NONZERO.finditer(raw, len(text))]
     if not runs:
@@ -461,6 +472,8 @@ def _parse_string(token):
         # \\ and \" back to \ and "; any other backslash is kept
         text = _UNESCAPE.sub(r'\1', token[1:-1])
         runs = getattr(token, 'runs', None)
+        if isinstance(runs, bytes):
+            return FixedString(text, runs)
         if runs:
             raw = bytearray(text.encode('utf-8'))
             for offset, data in runs:

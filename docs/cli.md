@@ -597,7 +597,9 @@ both), or the flags of a node when its block does not give them back
 (`// wc3files: NodeFlags 256,`), or the order of an object's tracks when
 it is not the order MDL writes them in (`// wc3files: TrackOrder KP2V KP2E,`),
 or the bytes a name field holds after its end (`// wc3files: Padding "" 252:504452,`,
-as offset:hex runs, kept only while the text is unchanged), or a chunk
+as offset:hex runs, kept only while the text is unchanged), or the bytes
+of a name that is not UTF-8 (`// wc3files: Bytes "Ma�z" 4d61ed7a,`,
+the same way), or a chunk
 MDX has and wc3files does not know, with its bytes in hex
 (`// wc3files: UnknownChunk MDVI 0100...,` in the `Version` block).
 Other MDL tools skip it as
