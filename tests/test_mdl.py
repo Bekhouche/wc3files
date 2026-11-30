@@ -1077,3 +1077,27 @@ class TestMdlKeepsMdxData(unittest.TestCase):
         text = save_mdl(self.model(''))
         self.assertNotIn('Padding', text)
         self.assertNotIn('AnimationFile', text)
+
+    def test_unknown_chunks(self):
+        """Chunks MDX does not know come back in their place (#428)."""
+        model = self.model('')
+        model['unknownChunks'] = [{'tag': 'ABCD', 'data': bytes(range(250, 256)) + b'\x00\x01'},
+                                  {'tag': 'EMPT', 'data': b''}]
+        order = load_mdx(save_mdx(model))['chunkOrder']
+        self.assertEqual(order[-1], 'ABCD')
+        # put them after VERS, as a tool may have written them
+        model['chunkOrder'] = ['VERS', 'ABCD', 'EMPT'] + order[1:-1]
+        text = save_mdl(model)
+        self.assertIn('\t// wc3files: UnknownChunk ABCD fafbfcfdfeff0001,\n', text)
+        self.assertIn('\t// wc3files: UnknownChunk EMPT,\n', text)
+        self.assertSurvives(model)
+        self.assertEqual(load_mdx(save_mdx(load_mdl(text)))['chunkOrder'][:3],
+                         ['VERS', 'ABCD', 'EMPT'])
+
+    def test_unknown_chunk_with_an_odd_tag(self):
+        model = self.model('')
+        model['unknownChunks'] = [{'tag': 'a b\x01', 'data': b'\x07'}]
+        text = save_mdl(model)
+        self.assertIn('// wc3files: UnknownChunk 61206201 07,', text)
+        self.assertEqual(load_mdl(text)['unknownChunks'], model['unknownChunks'])
+        self.assertSurvives(model)
