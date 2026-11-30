@@ -1315,6 +1315,7 @@ def _parse_geoset_anim(tokens):
         'geosetId': 0,
         'tracks': {},
     }
+    flags = None
     while tokens.peek() != '}':
         key = tokens.next()
         static = False
@@ -1342,6 +1343,8 @@ def _parse_geoset_anim(tokens):
             anim['flags'] |= int(_parse_number(tokens.next()))
         elif key == 'TrackOrder':
             anim['_trackOrder'] = _read_track_order(tokens)
+        elif key == 'Flags':
+            flags = int(_parse_number(tokens.next()))
         elif tokens.peek() == '{':
             _skip_block(tokens)
         elif tokens.peek() not in (None, '}'):
@@ -1349,6 +1352,8 @@ def _parse_geoset_anim(tokens):
         if tokens.peek() == ',':
             tokens.next()
     tokens.expect('}')
+    if flags is not None:
+        anim['flags'] = flags
     return anim
 
 
@@ -2475,17 +2480,23 @@ def _write_geoset_anim_lines(anim):
         lines.extend(_hidden_static_lines('Alpha', 'f32', anim.get('alpha'), 1.0, '\t'))
     else:
         lines.append(f'\tstatic Alpha {_fmt_num(anim.get("alpha", 1.0))},')
+    color = anim.get('color') or [1.0, 1.0, 1.0]
     if 'KGAC' in tracks:
-        # A colour track comes with bit 2 in every corpus model, so the
-        # `static Color` read back sets nothing the track does not.
         lines.extend(_write_track_lines('Color', tracks['KGAC'], 'f32x3'))
-        lines.extend(_hidden_static_lines('Color', 'f32x3', anim.get('color'), [1.0, 1.0, 1.0], '\t'))
-    elif flags & 2:
-        lines.append(f'\tstatic Color {{ {_fmt_floats(anim.get("color") or [1, 1, 1])} }},')
+        lines.extend(_hidden_static_lines('Color', 'f32x3', color, [1.0, 1.0, 1.0], '\t'))
+    elif flags & 2 or not _same_f32(color, [1.0, 1.0, 1.0]):
+        # A colour other than white is written without bit 2 too: it was
+        # left out, and came back white on 21 geoset animations of 14
+        # corpus models (#441).
+        lines.append(f'\tstatic Color {{ {_fmt_floats(color)} }},')
     # Bits 8 and 16 are set on 1,063 geoset animations of 300 corpus models
     # (always together, 26 = 2 + 8 + 16) and have no MDL name.
     if flags & ~3:
         lines.append(f'\t{EXTENSION_COMMENT}UnnamedFlags {flags & ~3},')
+    # The reader sets bit 2 for any Color, so when a colour is written
+    # without it, the flags are written too (#441).
+    if not flags & 2 and ('KGAC' in tracks or not _same_f32(color, [1.0, 1.0, 1.0])):
+        lines.append(f'\t{EXTENSION_COMMENT}Flags {flags},')
     lines.append(f'\tGeosetId {anim.get("geosetId", 0)},')
     lines.append('}')
     return lines
