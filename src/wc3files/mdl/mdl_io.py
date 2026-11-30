@@ -246,6 +246,15 @@ def save_mdl(model):
     order = model.get('chunkOrder') or []
     if order and all(_CHUNK_TAG.match(tag) for tag in order):
         out.append(f'\t{EXTENSION_COMMENT}ChunkOrder {" ".join(order)},')
+    # Chunks MDX reads without knowing them are kept with their bytes, and
+    # MDL dropped them: the MDVI chunks of 44 of 5,320 corpus models (#428).
+    # ChunkOrder puts each back in its place.
+    for unknown in model.get('unknownChunks') or []:
+        tag = unknown.get('tag', '')
+        if not _CHUNK_TAG.match(tag):
+            tag = tag.encode('latin-1').hex()
+        data = (unknown.get('data') or b'').hex()
+        out.append(f'\t{EXTENSION_COMMENT}UnknownChunk {tag} {data},'.replace(' ,', ','))
     out.append('}')
 
     name = model.get('name', '')
@@ -526,6 +535,12 @@ def _parse_version(tokens, model):
             while tokens.peek() not in (None, ',', '}'):
                 order.append(tokens.next())
             model['chunkOrder'] = order
+        elif key == 'UnknownChunk':
+            tag = tokens.next()
+            if len(tag) == 8:
+                tag = bytes.fromhex(tag).decode('latin-1')
+            data = tokens.next() if tokens.peek() not in (None, ',', '}') else ''
+            model['unknownChunks'].append({'tag': tag, 'data': bytes.fromhex(data)})
         elif tokens.peek() == '{':
             _skip_block(tokens)
         elif tokens.peek() not in (None, '}', '{'):
