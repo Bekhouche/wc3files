@@ -10,6 +10,8 @@ section to the new version and its date.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-01
+
 ### Fixed
 
 - A static value that sits behind a track survives MDL. MDX stores both, and MDL has room for one, so the static value came back as the default: the geoset animation alpha of 586 of 5,320 corpus models, the layer alpha of 173, ParticleEmitter2 emission rates of 244, and others. It is now written in a `// wc3files: static` comment after the track. MDX -> MDL -> MDX gives the original bytes for 3,663 of 5,320 corpus models, against 3,093 (#423).
@@ -396,7 +398,8 @@ with the game's own field schema, GUI and custom text triggers, JASS and Lua
 scripts, MDL/MDX models, BLP/DDS/TGA/BMP/TIFF/PNG images, replays, UI and
 effect files, and the CASC storage of an installed game.
 
-[Unreleased]: https://github.com/Bekhouche/wc3files/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/Bekhouche/wc3files/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/Bekhouche/wc3files/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Bekhouche/wc3files/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Bekhouche/wc3files/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/Bekhouche/wc3files/compare/v0.14.0...v0.15.0
