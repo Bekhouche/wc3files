@@ -24,6 +24,7 @@ section to the new version and its date.
 - A layer filter mode MDL has no name for survives MDL. MDL names the modes 0 to 6, and any other was written as None and came back as 0: 3 layers of 3 of 5,320 corpus models. It is now written in a `// wc3files: FilterMode` comment after the None line. MDX -> MDL -> MDX gives the original bytes for 5,318 of 5,320 corpus models (#445).
 - A collision shape shorter than its type survives MDL. A cylinder needs two vertices and a radius; 1 of 5,320 corpus models has one with two floats, which MDL dropped. They are now written in a `// wc3files: UnparsedTail` comment in the shape. MDX -> MDL -> MDX gives the original bytes for 5,319 of 5,320 corpus models (#447).
 - A ParticleEmitter2 head or tail value MDL has no name for survives MDL. MDL names the values 0 to 2, and any other was written as Head and came back as 0: 1 emitter of 1 of 5,320 corpus models. It is now written in a `// wc3files: HeadOrTail` comment after the Head line. MDX -> MDL -> MDX gives the original bytes for all 5,320 corpus models (#449).
+- An event object's global sequence survives MDL. The writer left it out, so it came back as none: 1 of 8,688 distinct models in the rest of the corpus. It is now written as `GlobalSeqId` in the `EventTrack` block, where other MDL tools write it (#452).
 
 ### Added
 

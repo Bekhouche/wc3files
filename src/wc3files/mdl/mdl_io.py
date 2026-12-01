@@ -2084,7 +2084,11 @@ def _parse_event_object(tokens):
             tokens.expect('{')
             tracks = []
             while tokens.peek() != '}':
-                tracks.append(int(_parse_number(tokens.next())))
+                if tokens.peek() == 'GlobalSeqId':
+                    tokens.next()
+                    event['globalSequenceId'] = int(_parse_number(tokens.next()))
+                else:
+                    tracks.append(int(_parse_number(tokens.next())))
                 if tokens.peek() == ',':
                     tokens.next()
             tokens.expect('}')
@@ -2744,6 +2748,10 @@ def _write_event_object_lines(event):
     lines.extend(_write_node_lines(node))
     tracks = event.get('tracks') or []
     lines.append(f'\tEventTrack {len(tracks)} {{')
+    global_seq = event.get('globalSequenceId', 0xFFFFFFFF)
+    if global_seq != 0xFFFFFFFF:
+        # Where other MDL tools write it; it used to be left out (#452).
+        lines.append(f'\t\tGlobalSeqId {global_seq},')
     for track in tracks:
         lines.append(f'\t\t{int(track)},')
     lines.append('\t}')
