@@ -1839,6 +1839,8 @@ def _parse_particle_emitter2(tokens):
             emitter['headOrTail'] = 1
         elif key == 'Both':
             emitter['headOrTail'] = 2
+        elif key == 'HeadOrTail':
+            emitter['headOrTail'] = int(_parse_number(tokens.next()))
         elif key == 'Blend':
             emitter['filterMode'] = 0
         elif key == 'Additive':
@@ -2698,6 +2700,9 @@ def _write_particle_emitter2_lines(emitter):
     lines.append(f'\tColumns {emitter.get("columns", 0)},')
     head = {0: 'Head', 1: 'Tail', 2: 'Both'}.get(emitter.get('headOrTail', 0), 'Head')
     lines.append(f'\t{head},')
+    if emitter.get('headOrTail', 0) not in (0, 1, 2):
+        # MDL has no name for it; Head is what other tools read.
+        lines.append(f'\t{EXTENSION_COMMENT}HeadOrTail {emitter["headOrTail"]},')
     lines.extend(_write_field_lines(emitter, _EMITTER2_FIELDS, ('TailLength', 'Time')))
     lines.append('\tSegmentColor {')
     for color in emitter.get('segmentColor') or [[1, 1, 1]] * 3:

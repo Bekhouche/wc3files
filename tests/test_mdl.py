@@ -1011,6 +1011,20 @@ class TestMdlKeepsMdxData(unittest.TestCase):
             self.assertNotIn('wc3files: FilterMode', save_mdl(model))
             self.assertSurvives(model)
 
+    def test_head_or_tail_mdl_has_no_name_for(self):
+        """Value 1698164 came back as 0, Head (#449)."""
+        model = self.model('ParticleEmitter2 "Glow" {\n\tObjectId 5,\n\tTail,\n}\n')
+        emitter = model['particleEmitters2'][0]
+        emitter['headOrTail'] = 1698164
+        text = save_mdl(model)
+        self.assertIn('\tHead,\n\t// wc3files: HeadOrTail 1698164,\n', text)
+        self.assertEqual(load_mdl(text)['particleEmitters2'][0]['headOrTail'], 1698164)
+        self.assertSurvives(model)
+        for value in range(3):
+            emitter['headOrTail'] = value
+            self.assertNotIn('wc3files: HeadOrTail', save_mdl(model))
+            self.assertSurvives(model)
+
     def test_collision_shape_shorter_than_its_type(self):
         """A cylinder with two floats came back with none (#447)."""
         model = self.model(
