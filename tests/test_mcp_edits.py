@@ -599,7 +599,8 @@ class TestTransferObjects(EditTestCase):
 
     def test_the_source_wins_and_its_strings_follow(self):
         result = E.transfer_objects(self.roots, 'source.w3x', 'target.w3x')
-        self.assertEqual(result['path'], os.path.join(self.root, 'target.edited.w3x'))
+        self.assertEqual(os.path.realpath(result['path']),
+                         os.path.realpath(os.path.join(self.root, 'target.edited.w3x')))
         # String 2 is taken in the target, so the copied name moves to 3.
         self.assertEqual(result['strings'], {'2': 3})
         self.assertEqual(self._names('target.edited.w3x'),
