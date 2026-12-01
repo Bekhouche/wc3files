@@ -563,6 +563,57 @@ class TestRepairMap(EditTestCase):
                 E.repair_map(self.roots, 'old.w3x', passes)
 
 
+class TestEditModel(EditTestCase):
+    """edit_model (#457)."""
+
+    MEMBER = 'war3mapImported\\Hero.mdx'
+
+    def setUp(self):
+        super().setUp()
+        with open(sample_path('sample.mdx'), 'rb') as handle:
+            self.mdx = handle.read()
+        files = _read_files(self.map)
+        files[self.MEMBER] = self.mdx
+        _write_map(files, os.path.join(self.root, 'models.w3x'))
+        shutil.copy(sample_path('sample.mdx'), self.root)
+
+    def test_replace_in_a_map(self):
+        result = E.edit_model(self.roots, 'models.w3x', self.MEMBER, replace=[
+            {'old': 'Interval { 0, 1000 }', 'new': 'Interval { 0, 2500 }'}])
+        self.assertEqual(result['changed_members'], [self.MEMBER])
+        self.assertEqual(result['before']['sequences'][0]['end'], 1000)
+        self.assertEqual(result['after']['sequences'][0]['end'], 2500)
+        self.assertEqual(result['after']['format'], 'mdx')
+        written = T.model_info(self.roots, 'models.edited.w3x', self.MEMBER)
+        self.assertEqual(written['sequences'], [{'name': 'Stand', 'start': 0, 'end': 2500}])
+
+    def test_the_whole_text_unchanged_gives_the_same_bytes(self):
+        text = T.model_text(self.roots, 'sample.mdx')['text']
+        result = E.edit_model(self.roots, 'sample.mdx', text=text, out='copy.mdx')
+        with open(os.path.join(self.root, 'copy.mdx'), 'rb') as handle:
+            self.assertEqual(handle.read(), self.mdx)
+        self.assertIsNone(result['member'])
+        self.assertEqual(result['before'], result['after'])
+
+    def test_a_model_file_written_as_mdl(self):
+        E.edit_model(self.roots, 'sample.mdx', text=T.model_text(self.roots, 'sample.mdx')['text'],
+                     out='sample.mdl')
+        self.assertEqual(T.model_info(self.roots, 'sample.mdl')['format'], 'mdl')
+
+    def test_refusals(self):
+        for args in ({}, {'text': 'x', 'replace': [{'old': 'a', 'new': 'b'}]},
+                     {'replace': [{'old': 'not in the model', 'new': ''}]},
+                     {'replace': [{'old': '\t', 'new': ''}]},
+                     {'text': 'Model "Broken" {\n\tNumGeosets 1,\n'},
+                     {'text': 'hello world'},
+                     {'text': 'x', 'out': 'model.txt'}):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                E.edit_model(self.roots, 'sample.mdx', **args)
+        with self.assertRaises(ValueError):
+            E.edit_model(self.roots, 'models.w3x', 'war3mapImported\\Missing.mdx', text='x')
+        self.assertFalse(os.path.exists(os.path.join(self.root, 'sample.edited.mdx')))
+
+
 class TestSetIcon(EditTestCase):
     """set_icon (#343)."""
 

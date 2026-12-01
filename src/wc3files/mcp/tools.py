@@ -910,9 +910,11 @@ def run_script(roots, path, seconds=10.0, players=1, max_steps=RUN_MAX_STEPS,
                     'callbacks': report.callbacks, 'stopped': report.stopped}, max_chars)
 
 
-def model_info(roots, path, member=''):
-    """A model's name, format, version, sequences, textures and counts. For
-    a map, `member` names the model inside it."""
+MODEL_EXTENSIONS = ('.mdx', '.mdl')
+
+
+def model_bytes(roots, path, member=''):
+    """(path, name, bytes) of a model file, or of `member` in a map."""
     path = roots.resolve(path)
     if _is_map(path):
         if not member:
@@ -920,14 +922,48 @@ def model_info(roots, path, member=''):
         name, data = _first(_members(path, (member,)), (member,))
         if data is None:
             raise ValueError(f'{path} has no {member}')
-        source = name
-    else:
-        with open(path, 'rb') as handle:
-            data = handle.read()
-        source = os.path.basename(path)
+        return path, name, data
+    with open(path, 'rb') as handle:
+        return path, os.path.basename(path), handle.read()
+
+
+def load_model(name, data):
+    """The model dict of MDX or MDL bytes; `name` says which."""
+    from wc3files.mdl.mdl_io import load_mdl
+    from wc3files.mdl.mdx_io import load_mdx
+    if not name.lower().endswith(MODEL_EXTENSIONS):
+        raise ValueError(f'{name} is not a model (.mdx or .mdl)')
+    if name.lower().endswith('.mdl'):
+        return load_mdl(data.decode('utf-8', errors='replace'))
+    return load_mdx(data)
+
+
+def model_info(roots, path, member=''):
+    """A model's name, format, version, sequences, textures and counts. For
+    a map, `member` names the model inside it."""
+    path, source, data = model_bytes(roots, path, member)
     base = source.replace('\\', '/').rsplit('/', 1)[-1]
     summary = _model_summary(base, data)
     return plain(dict({'path': path, 'member': member or None}, **summary))
+
+
+def model_text(roots, path, member='', start_line=1, max_lines=0,
+               max_chars=DEFAULT_MAX_CHARS):
+    """A model as MDL text (#457): an MDX is converted, keeping every byte
+    through MDL, and an MDL is given as it reads back. `start_line` and
+    `max_lines` give part of a long model."""
+    from wc3files.mdl.mdl_io import save_mdl
+    path, source, data = model_bytes(roots, path, member)
+    lines = save_mdl(load_model(source, data)).splitlines()
+    if start_line < 1:
+        raise ValueError('start_line counts from 1')
+    end = len(lines) if not max_lines else min(len(lines), start_line - 1 + max_lines)
+    part = lines[start_line - 1:end]
+    return limited({'path': path, 'member': member or None,
+                    'format': 'mdl' if source.lower().endswith('.mdl') else 'mdx',
+                    'total_lines': len(lines), 'start_line': start_line,
+                    'end_line': start_line - 1 + len(part),
+                    'text': '\n'.join(part) + ('\n' if part else '')}, max_chars)
 
 
 def _model_summary(base, data):

@@ -408,6 +408,26 @@ def build_server(folders, allow_write=False, game=None):
         required."""
         return _tools.model_info(roots, path, member)
 
+    @tool('Model as MDL text')
+    def model_text(
+            path: Annotated[str, Field(description=(
+                'A .mdx or .mdl model file, or a .w3x or .w3m map that holds the '
+                'model. ' + _PATH))],
+            member: Annotated[str, Field(description=(
+                'For a map, the model inside it, as list_members names it. Leave it '
+                'empty for a model file.'))] = '',
+            start_line: Annotated[int, Field(description=(
+                'The first line to give, counting from 1.'), ge=1)] = 1,
+            max_lines: Annotated[int, Field(description=(
+                'How many lines to give; 0 gives the rest of the model.'), ge=0)] = 0,
+            max_chars: MaxChars = _tools.DEFAULT_MAX_CHARS) -> R.ModelTextResult:
+        """Read a model as MDL text: an MDX is converted, and MDL -> MDX
+        gives back its original bytes, with data MDL has no field for in
+        "// wc3files:" comment lines. A long model can be read in parts with
+        start_line and max_lines; total_lines says how long it is. Edit it
+        with edit_model."""
+        return _tools.model_text(roots, path, member, start_line, max_lines, max_chars)
+
     @tool('Replay information')
     def replay_info(
             path: Annotated[str, Field(description='The .w3g replay. ' + _PATH)],
@@ -549,6 +569,34 @@ def build_server(folders, allow_write=False, game=None):
         sets is kept. When no pass changes anything, no map is written. Use
         dry_run first to see what would change."""
         return _edits.repair_map(roots, path, passes, dry_run, out)
+
+    @tool('Edit a model', writes=True)
+    def edit_model(
+            path: Annotated[str, Field(description=(
+                'A .w3x or .w3m map that holds the model, or a .mdx or .mdl model '
+                'file. ' + _PATH))],
+            member: Annotated[str, Field(description=(
+                'For a map, the model inside it, as list_members names it. Leave it '
+                'empty for a model file.'))] = '',
+            text: Annotated[str, Field(description=(
+                'The whole model as MDL text. Give this or replace.'))] = '',
+            replace: Annotated[list[R.ModelReplace] | None, Field(description=(
+                'Changes to the MDL text model_text gives, applied in order; each old '
+                'must be found exactly once. Give this or text. It suits a long model, '
+                'which need not be sent whole.'))] = None,
+            out: Annotated[str, Field(description=(
+                'For a map, the map to write; for a model file, the .mdx or .mdl to write '
+                '(MDL text or MDX by its extension). Empty writes <name>.edited<ext> '
+                'beside the source; giving the source overwrites it.'))] = '') -> R.EditModelResult:
+        """Edit a model through its MDL text: a texture path, a sequence's
+        frames, a material, anything MDL holds. The model is written in its
+        own format (an MDX in a map stays MDX), and the result gives its
+        summary before and after, so a change the text did not mean shows.
+        Text without MDL's Version and Model blocks, or that does not read,
+        is refused before anything is written; the reader skips words it
+        does not know, so check the after summary. For a model file, a new
+        model file is written in place of a map."""
+        return _edits.edit_model(roots, path, member, text, replace or None, out)
 
     @tool('Set an icon', writes=True)
     def set_icon(

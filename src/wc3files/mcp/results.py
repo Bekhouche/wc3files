@@ -355,6 +355,18 @@ class ModelInfoResult(TypedDict):
     textures: list[ModelTexture]
 
 
+class ModelTextResult(TypedDict):
+    path: str
+    member: Annotated[str | None, Field(description='The model inside the map, or null.')]
+    format: Annotated[str, Field(description='mdx or mdl: the format of the model read.')]
+    total_lines: Annotated[int, Field(description='Lines of the whole MDL text.')]
+    start_line: int
+    end_line: Annotated[int, Field(description='The last line given, counting from 1.')]
+    text: Annotated[str, Field(description=(
+        'The MDL text of those lines. Data MDL has no field for is in '
+        '"// wc3files:" comment lines; keep them so the model is written back exactly.'))]
+
+
 class ReplayPlayer(TypedDict):
     slot: Annotated[int, Field(description='Slot in the lobby, from 0.')]
     player_id: Annotated[int | None, Field(description='Id chat and leaves use; null for a computer.')]
@@ -573,6 +585,33 @@ class OptimizeMapResult(TypedDict):
     changed_members: NotRequired[list[str]]
     file_size_before: NotRequired[Annotated[int, Field(description='Size of the map file read.')]]
     file_size_after: NotRequired[Annotated[int, Field(description='Size of the map file written.')]]
+
+
+class ModelSummary(TypedDict):
+    name: str | None
+    format: str
+    version: int | None
+    geosets: int
+    sequences: list[ModelSequence]
+    textures: list[ModelTexture]
+
+
+class ModelReplace(TypedDict):
+    old: Annotated[str, Field(description=(
+        'Text of the MDL that model_text gives; it must be found exactly once.'))]
+    new: Annotated[str, Field(description='The text to put in its place.')]
+
+
+class EditModelResult(TypedDict):
+    path: Annotated[str, Field(description='The map or model file written.')]
+    source: Annotated[str, Field(description='The map or model file read.')]
+    overwrote_source: bool
+    member: Annotated[str | None, Field(description='The model inside the map, or null.')]
+    size: Annotated[int, Field(description='Bytes of the model written.')]
+    before: Annotated[ModelSummary, Field(description='The model as it was.')]
+    after: Annotated[ModelSummary, Field(description=(
+        'The model written; compare with before to see that only what was meant changed.'))]
+    changed_members: NotRequired[list[str]]
 
 
 RepairPass = Literal['unit_skins']

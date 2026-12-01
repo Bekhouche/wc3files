@@ -128,6 +128,24 @@ class TestTools(ToolTestCase):
         with self.assertRaises(ValueError):
             T.model_info(self.roots, self.map)
 
+    def test_model_text(self):
+        # MDL text of an MDX, whole and in parts (#457).
+        from wc3files.mdl.mdl_io import load_mdl
+        from wc3files.mdl.mdx_io import save_mdx
+        whole = T.model_text(self.roots, 'models/sample.mdx')
+        self.assertEqual(whole['format'], 'mdx')
+        self.assertEqual((whole['start_line'], whole['end_line']), (1, whole['total_lines']))
+        self.assertIn('Model "SampleModel" {', whole['text'])
+        with open(sample_path('sample.mdx'), 'rb') as handle:
+            self.assertEqual(save_mdx(load_mdl(whole['text'])), handle.read())
+        part = T.model_text(self.roots, 'models/sample.mdx', start_line=2, max_lines=3)
+        self.assertEqual((part['start_line'], part['end_line']), (2, 4))
+        self.assertEqual(part['text'], ''.join(whole['text'].splitlines(True)[1:4]))
+        with self.assertRaises(ValueError):
+            T.model_text(self.roots, 'models/sample.mdx', max_chars=50)
+        with self.assertRaises(ValueError):
+            T.model_text(self.roots, self.map)
+
     def test_model_info_textures(self):
         # Every texture came back as None: the reader keys it 'path', and
         # model_info read 'image'.

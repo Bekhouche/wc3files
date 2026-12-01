@@ -974,6 +974,86 @@ def repair_map(roots, path, passes, dry_run=False, out=''):
     return plain(result)
 
 
+# ---- edit_model -------------------------------------------------------------
+
+def _model_target(roots, path, member, out):
+    """(source, out, member key or None) for a model file or a map member."""
+    from .tools import MODEL_EXTENSIONS
+    source = roots.resolve(path)
+    if _is_map(source):
+        source, out = target_path(roots, path, out)
+        return source, out, member
+    if not source.lower().endswith(MODEL_EXTENSIONS):
+        raise ValueError(f'{source} is not a map or a model (.mdx or .mdl)')
+    if not os.path.isfile(source):
+        raise ValueError(f'{source} does not exist')
+    if out:
+        target = roots.resolve(out)
+        if not target.lower().endswith(MODEL_EXTENSIONS):
+            raise ValueError(f'out must end in .mdx or .mdl: {target}')
+    else:
+        stem, ext = os.path.splitext(source)
+        target = stem + '.edited' + ext
+    return source, target, None
+
+
+def edit_model(roots, path, member='', text='', replace=None, out=''):
+    """Write a model from MDL text (#457): the whole text, or exact
+    replacements in the text model_text gives. The model is written as MDX
+    or MDL by the name of the file it goes to, and read back to check it."""
+    from wc3files.mdl.mdl_io import load_mdl, save_mdl
+    from wc3files.mdl.mdx_io import save_mdx
+    from .tools import _model_summary, load_model, model_bytes
+    if bool(text) == bool(replace):
+        raise ValueError('give either text (the whole MDL) or replace (a list of {old, new})')
+    source, out, map_member = _model_target(roots, path, member, out)
+    _, name, data = model_bytes(roots, source, member)
+    if replace:
+        text = save_mdl(load_model(name, data))
+        for number, change in enumerate(replace, 1):
+            old, new = change.get('old') or '', change.get('new', '')
+            count = text.count(old) if old else 0
+            if count != 1:
+                raise ValueError(f'replace {number}: old is found {count} times in the MDL text; '
+                                 f'it must be found once (give more of the text around it)')
+            text = text.replace(old, new)
+    # The reader skips what it does not know, so any text would read as
+    # some model; MDL's two blocks at least must be there.
+    if not (re.search(r'^\s*Version\s*\{', text, re.M) and re.search(r'^\s*Model\s+"', text, re.M)):
+        raise ValueError('the text is not MDL: it needs the Version { ... } and Model "..." { ... } '
+                         'blocks that model_text gives')
+    try:
+        model = load_mdl(text)
+    except Exception as error:
+        raise ValueError(f'the MDL text does not read: {error}') from error
+    target_name = name if map_member else out
+    if target_name.lower().endswith('.mdl'):
+        written = save_mdl(model).encode('utf-8')
+    else:
+        written = save_mdx(model)
+    def base(file_name):
+        return file_name.replace('\\', '/').rsplit('/', 1)[-1]
+    # Counts before and after, so that a change the text did not mean
+    # (a block lost to a typo) shows.
+    summary = {'before': _model_summary(base(name), data),
+               'after': _model_summary(base(target_name), written)}
+    if map_member:
+        files = _read_files(source)
+        key = _find(files, name) or name
+        files[key] = written
+        result = commit(source, files, {key: written}, out)
+        result.update({'member': key, 'size': len(written)}, **summary)
+        return plain(result)
+    with open(out, 'wb') as handle:
+        handle.write(written)
+    with open(out, 'rb') as handle:
+        if handle.read() != written:
+            raise ValueError(f'{out} was written, but did not read back as written; do not use it')
+    return plain({'path': out, 'source': source, 'overwrote_source':
+                  os.path.normcase(out) == os.path.normcase(source), 'member': None,
+                  'size': len(written), **summary})
+
+
 # ---- set_icon ---------------------------------------------------------------
 
 BS = chr(92)        # a backslash, the separator of paths inside a map
