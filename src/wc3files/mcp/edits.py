@@ -974,6 +974,62 @@ def repair_map(roots, path, passes, dry_run=False, out=''):
     return plain(result)
 
 
+# ---- transfer_objects -------------------------------------------------------
+
+TRANSFER_CONFLICTS = ('source', 'target', 'remap')
+
+
+def transfer_objects(roots, source, path, types=None, on_conflict='source', dry_run=False,
+                     out=''):
+    """Copy the object data of map `source` into map `path` (#458), with
+    wc3files.w3x.transfer's 'objects' part: a rawcode both maps use goes to
+    the side `on_conflict` names, or with 'remap' the source's object takes a
+    free rawcode. The strings the copied objects use go into the target's
+    war3map.wts."""
+    from wc3files.w3x.transfer import transfer
+    if on_conflict not in TRANSFER_CONFLICTS:
+        raise ValueError(f"on_conflict must be one of {', '.join(TRANSFER_CONFLICTS)}, "
+                         f"not {on_conflict!r}")
+    types = list(types or OBJECT_TYPES)
+    unknown = [t for t in types if t not in OBJECT_TYPES]
+    if unknown:
+        raise ValueError(f"unknown object type {unknown[0]!r}; the types are "
+                         + ', '.join(OBJECT_TYPES))
+    from_path = roots.resolve(source)
+    if not _is_map(from_path):
+        raise ValueError(f'{from_path} is not a .w3x or .w3m map')
+    if not os.path.isfile(from_path):
+        raise ValueError(f'{from_path} does not exist')
+    target, out = target_path(roots, path, out)
+    left_out = tuple('war3map.' + t for t in OBJECT_TYPES if t not in types)         + tuple('war3mapskin.' + t for t in OBJECT_TYPES if t not in types)
+    theirs = {name: data for name, data in _read_files(from_path).items()
+              if name.lower() not in left_out}
+    original = _read_files(target)
+    files, report = transfer(theirs, original, parts=('objects',),
+                             prefer='target' if on_conflict == 'target' else 'source',
+                             remap=on_conflict == 'remap')
+    objects = []
+    for name in sorted(set(report['added']) | set(report['objects'])):
+        conflicts = report['objects'].get(name, [])
+        objects.append({
+            'type': name.rsplit('.', 1)[-1].lower(), 'member': name,
+            'added': report['added'].get(name, 0),
+            'replaced': conflicts if on_conflict == 'source' else [],
+            'kept': conflicts if on_conflict == 'target' else [],
+            'remapped': report['remapped'].get(name, {})})
+    if not objects:
+        raise ValueError(f'{from_path} has no object data of the types '
+                         + ', '.join(types))
+    changed = {n: d for n, d in files.items() if d is not None and original.get(n) != d}
+    result = {'objects': objects, 'strings': report['strings'], 'changed': sorted(changed),
+              'dry_run': bool(dry_run), 'from_map': from_path}
+    if dry_run or not changed:
+        result.update({'path': None, 'source': target})
+        return plain(result)
+    result.update(commit(target, files, changed, out))
+    return plain(result)
+
+
 # ---- edit_model -------------------------------------------------------------
 
 def _model_target(roots, path, member, out):

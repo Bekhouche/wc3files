@@ -631,6 +631,37 @@ class RepairMapResult(TypedDict):
     changed_members: NotRequired[list[str]]
 
 
+TransferConflict = Literal['source', 'target', 'remap']
+
+
+class TransferredObjects(TypedDict):
+    type: str
+    member: Annotated[str, Field(description='war3map.w3u, war3mapSkin.w3u, ...')]
+    added: Annotated[int, Field(description=(
+        'Source objects copied in with no conflict.'))]
+    replaced: Annotated[list[str], Field(description=(
+        'Rawcodes both maps had, where the source object replaced the target one.'))]
+    kept: Annotated[list[str], Field(description=(
+        'Rawcodes both maps had, where the target kept its own object.'))]
+    remapped: Annotated[dict[str, str], Field(description=(
+        'With remap, source rawcode to the new rawcode it took.'))]
+
+
+class TransferObjectsResult(TypedDict):
+    path: Annotated[str | None, Field(description=(
+        'The map written; null for a dry run or when nothing changed.'))]
+    source: Annotated[str, Field(description='The target map the objects went into.')]
+    from_map: Annotated[str, Field(description='The map the objects came from.')]
+    dry_run: bool
+    objects: list[TransferredObjects]
+    strings: Annotated[dict[str, int], Field(description=(
+        'Source war3map.wts string number to the number it has in the target, for each '
+        'string the copied objects use.'))]
+    changed: Annotated[list[str], Field(description='Members the transfer rewrites or adds.')]
+    overwrote_source: NotRequired[bool]
+    changed_members: NotRequired[list[str]]
+
+
 IconObjectType = Literal['w3u', 'w3t', 'w3a', 'w3h']
 IconKind = Literal['', 'active', 'passive', 'autocast', 'none']
 IconStyle = Literal['classic', 'reforged', 'none']
