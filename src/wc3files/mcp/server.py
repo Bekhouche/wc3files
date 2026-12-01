@@ -531,6 +531,25 @@ def build_server(folders, allow_write=False, game=None):
         to see what would go."""
         return _edits.optimize_map(roots, path, passes, dry_run, out)
 
+    @tool('Repair a map', writes=True)
+    def repair_map(
+            path: MapPath,
+            passes: Annotated[list[R.RepairPass], Field(description=(
+                'unit_skins: a map that imports the old layout of Units\\UnitUI.slk or '
+                'Units\\UnitWeapons.slk gets the art those tables carried (models, sounds, '
+                'scale, tint, shadows, weapon sounds, missile points) written into '
+                'Units\\UnitSkin.txt and Units\\UnitWeaponsSkin.txt, where the current game '
+                'reads it.'), min_length=1)],
+            dry_run: Annotated[bool, Field(description=(
+                'Only report what the passes would change; write nothing.'))] = False,
+            out: Out = '') -> R.RepairMapResult:
+        """Repair an old map for the current game (Reforged) with the passes
+        of wc3files map-repair, and report what each changed. A value the
+        game's own files already have is left out, and what the map already
+        sets is kept. When no pass changes anything, no map is written. Use
+        dry_run first to see what would change."""
+        return _edits.repair_map(roots, path, passes, dry_run, out)
+
     @tool('Set an icon', writes=True)
     def set_icon(
             path: MapPath,

@@ -11,7 +11,7 @@ from _helpers import sample_path
 from wc3files import ObjectFile
 from wc3files.mcp import edits as E, tools as T
 from wc3files.mpq.data import MpqProtectionLevel
-from wc3files.w3x.modes import _read_files
+from wc3files.w3x.modes import _read_files, _write_map
 from wc3files.w3x.w3x_file import ProtectedMapError, W3xFile
 
 
@@ -522,6 +522,45 @@ class TestOptimizeMap(EditTestCase):
         for passes in ([], ['remove_everything']):
             with self.subTest(passes=passes), self.assertRaises(ValueError):
                 E.optimize_map(self.roots, 'sample.w3x', passes)
+
+
+class TestRepairMap(EditTestCase):
+    """repair_map (#456)."""
+
+    def setUp(self):
+        super().setUp()
+        from test_repair import old_tables
+        files = _read_files(self.map)
+        files.update(old_tables())
+        _write_map(files, os.path.join(self.root, 'old.w3x'))
+
+    def test_dry_run_and_write(self):
+        dry = E.repair_map(self.roots, 'old.w3x', ['unit_skins'], dry_run=True)
+        self.assertTrue(dry['dry_run'])
+        self.assertIsNone(dry['path'])
+        self.assertEqual(dry['changed'], ['Units\\UnitSkin.txt', 'Units\\UnitWeaponsSkin.txt'])
+        report = dry['passes'][0]
+        self.assertEqual(report['pass'], 'unit_skins')
+        self.assertEqual(sorted(report['details']['tables']),
+                         ['Units\\UnitUI.slk', 'Units\\UnitWeapons.slk'])
+        self.assertIn('key(s) written into', report['summary'])
+        self.assertFalse(os.path.exists(os.path.join(self.root, 'old.edited.w3x')))
+        result = E.repair_map(self.roots, 'old.w3x', ['unit_skins'], out='repaired.w3x')
+        self.assertEqual(result['changed_members'], dry['changed'])
+        written = _read_files(os.path.join(self.root, 'repaired.w3x'))
+        self.assertIn(b'war3mapImported\\Knight.mdl', written['Units\\UnitSkin.txt'])
+
+    def test_a_map_with_nothing_to_repair_is_not_written(self):
+        result = E.repair_map(self.roots, 'sample.w3x', ['unit_skins'])
+        self.assertIsNone(result['path'])
+        self.assertEqual(result['changed'], [])
+        self.assertIn('no old unit tables', result['passes'][0]['summary'])
+        self.assertFalse(os.path.exists(os.path.join(self.root, 'sample.edited.w3x')))
+
+    def test_refusals(self):
+        for passes in ([], ['repair_everything']):
+            with self.subTest(passes=passes), self.assertRaises(ValueError):
+                E.repair_map(self.roots, 'old.w3x', passes)
 
 
 class TestSetIcon(EditTestCase):

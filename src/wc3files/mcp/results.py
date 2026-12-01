@@ -575,6 +575,23 @@ class OptimizeMapResult(TypedDict):
     file_size_after: NotRequired[Annotated[int, Field(description='Size of the map file written.')]]
 
 
+RepairPass = Literal['unit_skins']
+
+
+class RepairMapResult(TypedDict):
+    path: Annotated[str | None, Field(description=(
+        'The map written; null for a dry run or when no pass changed anything.'))]
+    source: str
+    dry_run: bool
+    passes: Annotated[list[PassReport], Field(description=(
+        'Per pass, its summary and its report. unit_skins: tables (per old table, the '
+        'columns moved and its rows) and skins (per skin file, keys written, kept because '
+        'the map already has them, and left out as the game\'s own value).'))]
+    changed: Annotated[list[str], Field(description='Members the passes rewrite or add.')]
+    overwrote_source: NotRequired[bool]
+    changed_members: NotRequired[list[str]]
+
+
 IconObjectType = Literal['w3u', 'w3t', 'w3a', 'w3h']
 IconKind = Literal['', 'active', 'passive', 'autocast', 'none']
 IconStyle = Literal['classic', 'reforged', 'none']

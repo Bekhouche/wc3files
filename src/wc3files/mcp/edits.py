@@ -937,6 +937,43 @@ def optimize_map(roots, path, passes, dry_run=False, out=''):
     return plain(result)
 
 
+# ---- repair_map -------------------------------------------------------------
+
+REPAIR_PASSES = ('unit_skins',)
+
+
+def repair_map(roots, path, passes, dry_run=False, out=''):
+    """Run the repair passes of `wc3files map-repair` on a map and report
+    what each changed (#456)."""
+    from wc3files.w3x.repair import unit_skins
+    if not passes:
+        raise ValueError(f"give at least one pass: {', '.join(REPAIR_PASSES)}")
+    unknown = [p for p in passes if p not in REPAIR_PASSES]
+    if unknown:
+        raise ValueError(f"unknown pass {unknown[0]!r}; the passes are "
+                         + ', '.join(REPAIR_PASSES))
+    source, out = target_path(roots, path, out)
+    original = _read_files(source)
+    files = dict(original)
+    reports = []
+    if 'unit_skins' in passes:
+        files, report = unit_skins(files)
+        written = sum(info['written'] for info in report['skins'].values())
+        summary = ('the map imports no old unit tables the game no longer reads'
+                   if not report['tables'] else
+                   f"{written} key(s) written into "
+                   + ', '.join(report['skins']) + ' from ' + ', '.join(report['tables']))
+        reports.append({'pass': 'unit_skins', 'summary': summary, 'details': plain(report)})
+    changed = {n: d for n, d in files.items() if d is not None and original.get(n) != d}
+    result = {'passes': reports, 'changed': sorted(changed), 'dry_run': bool(dry_run)}
+    if dry_run or not changed:
+        # Nothing to write: a map the passes leave as it was is not copied.
+        result.update({'path': None, 'source': source})
+        return plain(result)
+    result.update(commit(source, files, changed, out))
+    return plain(result)
+
+
 # ---- set_icon ---------------------------------------------------------------
 
 BS = chr(92)        # a backslash, the separator of paths inside a map

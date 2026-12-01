@@ -10,6 +10,10 @@ section to the new version and its date.
 
 ## [Unreleased]
 
+### Added
+
+- MCP tool `repair_map` (with `--allow-write`): the repair passes of `map-repair` on a map, today `unit_skins`, with a dry run and a report of what each pass changed (#456).
+
 ## [0.18.0] - 2026-12-01
 
 ### Fixed
