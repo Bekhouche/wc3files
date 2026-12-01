@@ -1643,12 +1643,16 @@ def _write_popcorn_emitter_lines(emitter):
     lines.extend(_write_field_lines(view, _POPCORN_FIELDS))
     if emitter.get('replaceableId'):
         lines.append(f'\tReplaceableId {emitter["replaceableId"]},')
-    if emitter.get('path'):
+    # An empty field with bytes after its end is written too, or its
+    # padding has no line to go after (#451).
+    padding = _padding_lines(emitter.get('path'), '\t')
+    if emitter.get('path') or padding:
         lines.append(f'\tPath "{_escape(emitter["path"])}",')
-        lines.extend(_padding_lines(emitter['path'], '\t'))
-    if emitter.get('flags'):
+        lines.extend(padding)
+    padding = _padding_lines(emitter.get('flags'), '\t')
+    if emitter.get('flags') or padding:
         lines.append(f'\tAnimVisibilityGuide "{_escape(emitter["flags"])}",')
-        lines.extend(_padding_lines(emitter['flags'], '\t'))
+        lines.extend(padding)
     lines.append('}')
     return lines
 
@@ -2661,9 +2665,11 @@ def _write_attachment_lines(attachment):
     node = attachment.get('node') or {}
     lines = [f'Attachment "{_escape(node.get("name", ""))}" {{']
     lines.extend(_write_node_lines(node))
-    if attachment.get('path'):
+    # An empty path with bytes after its end is written too (#451).
+    padding = _padding_lines(attachment.get('path'), '\t')
+    if attachment.get('path') or padding:
         lines.append(f'\tPath "{_escape(attachment["path"])}",')
-        lines.extend(_padding_lines(attachment['path'], '\t'))
+        lines.extend(padding)
     lines.append(f'\tAttachmentID {attachment.get("attachmentId", 0)},')
     tracks = attachment.get('tracks') or {}
     if 'KATV' in tracks:
