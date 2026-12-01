@@ -148,7 +148,8 @@ class TestTools(ToolTestCase):
                          ['Mixed'])
         self.assertEqual(T.script_to_triggers(self.roots, 'recovered.j', name='none')['triggers'],
                          [])
-        self.assertEqual(T.script_to_triggers(self.roots, self.map)['path'], self.map)
+        self.assertEqual(os.path.realpath(T.script_to_triggers(self.roots, self.map)['path']),
+                         os.path.realpath(self.map))
         with self.assertRaises(ValueError):
             T.script_to_triggers(self.roots, 'sample.w3u')
 
