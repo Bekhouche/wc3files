@@ -20,7 +20,8 @@ except ImportError:  # pragma: no cover
 
 TOOLS = ['check_script', 'compare_maps', 'compile_script', 'game_file', 'game_files',
          'game_image', 'list_files', 'list_members', 'map_image', 'map_info',
-         'map_overview', 'map_records', 'map_translation', 'missing_files', 'model_info', 'object_data',
+         'map_overview', 'map_records', 'map_translation', 'missing_files', 'model_info', 'model_text',
+         'object_data',
          'placed_objects', 'read_member', 'replay_actions', 'replay_info', 'run_script',
          'trigger_text']
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -210,6 +211,25 @@ class TestMcpServer(unittest.TestCase):
         content = _json(result)
         self.assertIsNone(content['path'])
         self.assertEqual(content['changed'], ['Units\\UnitSkin.txt', 'Units\\UnitWeaponsSkin.txt'])
+
+    def test_model_text_and_edit_model(self):
+        # MDL text through the server, then a replacement in it (#457).
+        from wc3files.mcp import build_server
+        writable = build_server([self.root], allow_write=True)
+
+        async def go():
+            async with Client(writable) as client:
+                text = await client.call_tool('model_text', {'path': 'sample.mdx'})
+                edit = await client.call_tool('edit_model', {
+                    'path': 'sample.mdx', 'out': 'server-model.mdx',
+                    'replace': [{'old': 'Interval { 0, 1000 }', 'new': 'Interval { 0, 2000 }'}]})
+                return text, edit
+        text, edit = _run(go())
+        self.assertFalse(text.is_error, text.content)
+        self.assertIn('Anim "Stand"', _json(text)['text'])
+        self.assertFalse(edit.is_error, edit.content)
+        self.assertEqual(_json(edit)['after']['sequences'][0]['end'], 2000)
+        self.assertTrue(os.path.exists(os.path.join(self.root, 'server-model.mdx')))
 
     def test_the_command_takes_allow_write(self):
         from wc3files.mcp.server import build_parser

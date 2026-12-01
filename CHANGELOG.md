@@ -13,6 +13,7 @@ section to the new version and its date.
 ### Added
 
 - MCP tool `repair_map` (with `--allow-write`): the repair passes of `map-repair` on a map, today `unit_skins`, with a dry run and a report of what each pass changed (#456).
+- MCP tools `model_text` and `edit_model` (the second with `--allow-write`): a model, in a map or on disk, as MDL text, whole or by lines, and a model written back from MDL text, whole or as exact replacements, in its own format, with its summary before and after (#457).
 
 ## [0.18.0] - 2026-12-01
 
