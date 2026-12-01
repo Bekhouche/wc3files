@@ -114,6 +114,50 @@ class TestTools(ToolTestCase):
                          ['Sample Trigger'])
         self.assertEqual(T.trigger_text(self.roots, self.map, name='none such')['triggers'], [])
 
+    def test_desync_info(self):
+        # Two made-up desync folders of one game (#460): the second player's
+        # game world parts at turn 100.
+        from test_desync import TestFolder, record
+        TestFolder().folder(self.root, 'desync one', record(80) + record(102))
+        two = TestFolder().folder(self.root, 'desync two',
+                                  record(80) + record(102, gwar_value=0x11))
+        result = T.desync_info(self.roots, 'desync one')
+        summary = result['summary']
+        self.assertEqual((summary['turn'], summary['player_count'], summary['game']),
+                         (102, 4, 'W3-TEST'))
+        self.assertEqual([r['turn'] for r in summary['records']], [80, 102])
+        self.assertNotIn('differences', result)
+        result = T.desync_info(self.roots, 'desync one', 'desync two')
+        self.assertEqual(result['differing_blocks'], 3)
+        self.assertEqual(result['differences'], [{
+            'turn': 100, 'category': 'gwar', 'index': 0, 'checksums': ['0000044c', '0000044c'],
+            'first_at': 'pnum[1]/plys[0]/tech[0]', 'values': ['00000010', '00000011']}])
+        every = T.desync_info(self.roots, 'desync one', 'desync two', all_turns=True)
+        self.assertEqual([d['turn'] for d in every['differences']], [100, 101, 102])
+        # A .log file on its own is compared, with no summary.
+        log = next(n for n in os.listdir(two) if n.endswith('.log'))
+        result = T.desync_info(self.roots, os.path.join(two, log), 'desync one')
+        self.assertNotIn('summary', result)
+        self.assertEqual(result['differing_blocks'], 3)
+        with self.assertRaises(ValueError):
+            T.desync_info(self.roots, self.map)
+        with self.assertRaises(PermissionError):
+            T.desync_info(self.roots, 'desync one', '../elsewhere')
+
+    def test_save_info(self):
+        # A made-up saved game (#460).
+        from test_w3z import payload, save
+        with open(os.path.join(self.root, 'game.w3z'), 'wb') as handle:
+            handle.write(save(payload(caches=(b'Campaigns.w3v', b'Heroes.w3v'))))
+        info = T.save_info(self.roots, 'game.w3z')
+        self.assertEqual((info['game_name'], info['host'], info['build']),
+                         ('Saved Game', 'Host#1234', 7000))
+        self.assertEqual(info['game_caches'], ['Campaigns.w3v', 'Heroes.w3v'])
+        self.assertFalse(info['has_password'])
+        self.assertNotIn('password', info)
+        with self.assertRaises(ValueError):
+            T.save_info(self.roots, self.map)
+
     def test_check_script(self):
         for path in (self.map, 'sample.j'):
             with self.subTest(path=path):

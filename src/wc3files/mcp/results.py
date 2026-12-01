@@ -791,3 +791,93 @@ class ImportFileResult(EditResult):
     size: Annotated[int, Field(description='Its size in bytes.')]
     replaced: Annotated[bool, Field(description='True when the map had a file of that name.')]
     listed: Annotated[bool, Field(description='True when it was added to war3map.imp.')]
+
+
+class DesyncRecord(TypedDict):
+    turn: int
+    turns: Annotated[list[int], Field(description='The turns the record holds blocks of.')]
+    blocks: int
+
+
+class DesyncPlayer(TypedDict):
+    slot: int
+    name: str | None
+    team: int
+    observer: bool
+    host: bool
+
+
+class DesyncLeave(TypedDict):
+    time_ms: int
+    name: str | None
+    slot: int | None
+    reason: Any
+
+
+class DesyncSummary(TypedDict):
+    folder: str
+    date: Annotated[str | None, Field(description="From the folder's name.")]
+    build: NotRequired[int | None]
+    game: NotRequired[str | None]
+    turn: NotRequired[Annotated[int | None, Field(description='The desync turn.')]]
+    map: NotRequired[str | None]
+    map_hash: NotRequired[str | None]
+    game_type: NotRequired[str | None]
+    player_count: NotRequired[int | None]
+    checksums: NotRequired[Annotated[dict[str, str], Field(description=(
+        'The checksums Desync.txt gives, in hex.'))]]
+    records: NotRequired[Annotated[list[DesyncRecord], Field(description=(
+        'The records of the .log file, each a few turns of blocks.'))]]
+    checksums_in_log: NotRequired[Annotated[dict[str, bool], Field(description=(
+        "Per non-zero checksum of Desync.txt, whether this player's log has it at the "
+        'desync turn.'))]]
+    replay_length_ms: NotRequired[int]
+    players: NotRequired[list[DesyncPlayer]]
+    leaves: NotRequired[list[DesyncLeave]]
+    replay_error: NotRequired[Annotated[str, Field(description=(
+        'Why the replay of the folder could not be read; the desync often cuts it off.'))]]
+
+
+class DesyncDifference(TypedDict):
+    turn: int
+    category: Annotated[str, Field(description='The block kind: gwar, cust, rand, ...')]
+    index: Annotated[int, Field(description='Which block of that kind and turn, from 0.')]
+    checksums: Annotated[list[str | None], Field(description=(
+        "The block's checksum in each log, in hex; null when a log has no such block."))]
+    first_at: Annotated[str, Field(description=(
+        'Where in the block the first value differs, as kind[n]/kind[n]; empty when '
+        'one log has no such block.'))]
+    values: Annotated[list[str | None], Field(description=(
+        'That first value in each log, in hex.'))]
+
+
+class DesyncInfoResult(TypedDict):
+    path: str
+    summary: NotRequired[Annotated[DesyncSummary, Field(description=(
+        'Given when path is a desync folder.'))]]
+    other: NotRequired[str]
+    differing_blocks: NotRequired[Annotated[int, Field(description=(
+        'How many blocks differ in all, over every turn.'))]]
+    differences: NotRequired[Annotated[list[DesyncDifference], Field(description=(
+        'The differing blocks: those of the first turn apart, or all with all_turns.'))]]
+
+
+class SaveInfoResult(TypedDict):
+    path: str
+    version: int
+    build: int
+    length: int
+    unpacked_size: int
+    blocks: int
+    has_password: Annotated[bool, Field(description=(
+        'Whether the save has a password; the password itself is never given.'))]
+    map_path: Annotated[str, Field(description='The map path as the saving computer had it.')]
+    game_name: str
+    settings_map: str
+    host: str
+    slots: int
+    game_caches: Annotated[list[str], Field(description=(
+        'The game caches (.w3v) the save names, which a campaign carries between maps.'))]
+    flag: NotRequired[int]
+    text: NotRequired[str]
+    number: NotRequired[int]

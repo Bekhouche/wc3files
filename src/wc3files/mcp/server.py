@@ -443,6 +443,36 @@ def build_server(folders, allow_write=False, game=None):
         from w3mmd."""
         return _tools.replay_info(roots, path, chat, max_chars)
 
+    @tool('Desync information')
+    def desync_info(
+            path: Annotated[str, Field(description=(
+                'A desync folder, as the game writes under Documents/Warcraft III/Errors, '
+                'or its .log file. ' + _PATH))],
+            other: Annotated[str, Field(description=(
+                "Another player's desync folder or .log file of the same game, to compare "
+                'with. Empty only summarizes path.'))] = '',
+            all_turns: Annotated[bool, Field(description=(
+                'With other, give the differing blocks of every turn, not only of the '
+                'first turn where the logs part.'))] = False,
+            max_chars: MaxChars = _tools.DEFAULT_MAX_CHARS) -> R.DesyncInfoResult:
+        """Read a desync report: the map, build, game and desync turn from
+        Desync.txt, the records of the .log file, whether each checksum is in
+        the log at the desync turn, and the players and leaves of the replay
+        beside them. With other, compare two players' logs of one game and
+        give the blocks whose checksum differs and the first value apart in
+        each, which points at the part of the game state that split (gwar
+        the game world, cust custom units, rand the random seed)."""
+        return _tools.desync_info(roots, path, other, all_turns, max_chars)
+
+    @tool('Saved game information')
+    def save_info(
+            path: Annotated[str, Field(description='A .w3z saved game. ' + _PATH)],
+    ) -> R.SaveInfoResult:
+        """Read what a saved game (.w3z) holds: its map, game name, host,
+        version and build, its size, whether it has a password, and the game
+        caches it names. The saved game state itself is not decoded."""
+        return _tools.save_info(roots, path)
+
     @tool('Map overview')
     def map_overview(path: MapPath) -> R.MapOverviewResult:
         """Say in one call what a map holds: its name, author, players,
