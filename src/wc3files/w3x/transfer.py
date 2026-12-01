@@ -371,7 +371,8 @@ def _object_bytes(data, ext):
     return handler.to_bytes(ext)
 
 
-def transfer(source, target, parts=PARTS, replace_imports=None, prefer='source'):
+def transfer(source, target, parts=PARTS, replace_imports=None, prefer='source',
+             remap=False):
     """(files, report): the target map's members with `parts` of the
     source's copied in. `source` and `target` are {name: bytes} member
     tables (wc3files.w3x.modes.archive_files); neither is changed.
@@ -389,9 +390,17 @@ def transfer(source, target, parts=PARTS, replace_imports=None, prefer='source')
     the target keeps its own, as a campaign's maps do over the campaign's
     data. `replace_imports` overrides `prefer` for the imported files.
 
+    `remap` keeps both objects where the two maps use one rawcode: the
+    source's custom object takes a free rawcode, its edit of a default object
+    becomes a new custom object, and the source's ability, build and train
+    lists follow (wc3files.w3o.merge). The copied triggers would still name
+    the old rawcodes, so `remap` does not go with the 'triggers' part.
+
     The report gives `copied` (member names), `kept` (target members a part
     left), `objects` (per type, the rawcodes both sides had, where the side
-    `prefer` names won), `script` (merge_scripts' report, with
+    `prefer` names won), `added` (per type, how many source objects went in
+    with no conflict), `remapped` (per type, {source rawcode: new rawcode}
+    when `remap`), `script` (merge_scripts' report, with
     `translated` when a JASS source went into a Lua target), `strings`
     (source string number to target number, for each string copied), and
     `notes`."""
@@ -401,13 +410,17 @@ def transfer(source, target, parts=PARTS, replace_imports=None, prefer='source')
         raise ValueError(f'unknown parts {sorted(unknown)}; choose from {", ".join(PARTS)}')
     if prefer not in ('source', 'target'):
         raise ValueError(f"prefer must be 'source' or 'target', not {prefer!r}")
+    if remap and 'triggers' in parts:
+        raise ValueError("remap does not go with the 'triggers' part: the copied triggers "
+                         "would still name the old rawcodes")
     if replace_imports is None:
         replace_imports = prefer == 'source'
     policy = 'second' if prefer == 'source' else 'first'
+    object_policy = 'remap' if remap else policy
     from wc3files.w3o.merge import merge_objects
     files = dict(target)
-    report = {'copied': [], 'kept': [], 'objects': {}, 'script': None, 'strings': {},
-              'notes': []}
+    report = {'copied': [], 'kept': [], 'objects': {}, 'added': {}, 'remapped': {},
+              'script': None, 'strings': {}, 'notes': []}
     copied = {}
 
     if 'objects' in parts:
@@ -419,11 +432,17 @@ def transfer(source, target, parts=PARTS, replace_imports=None, prefer='source')
             mine = _object_data(files, name)
             if mine is None:
                 data = find(source, name) and source[find(source, name)]
+                report['added'][name] = sum(len(theirs.get(table) or {})
+                                            for table in ('custom', 'original'))
             else:
                 merged, merge = merge_objects({ext: mine}, {ext: theirs},
-                                              on_conflict=policy, on_edit_conflict=policy)
+                                              on_conflict=object_policy,
+                                              on_edit_conflict=object_policy)
                 report['objects'][name] = [object_id for _, object_id
                                            in merge['kept_' + policy]]
+                report['added'][name] = merge['added']
+                if merge['table']:
+                    report['remapped'][name] = dict(merge['table'])
                 data = _object_bytes(merged[ext], ext)
             copied[find(files, name) or name] = data
 

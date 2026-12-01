@@ -212,6 +212,30 @@ class TestMcpServer(unittest.TestCase):
         self.assertIsNone(content['path'])
         self.assertEqual(content['changed'], ['Units\\UnitSkin.txt', 'Units\\UnitWeaponsSkin.txt'])
 
+    def test_transfer_objects(self):
+        # A dry run through the server reports the objects it would copy (#458).
+        from test_transfer import _units
+        from wc3files.mcp import build_server
+        from wc3files.w3x.modes import _read_files, _write_map
+        files = _read_files(os.path.join(self.root, 'sample.w3x'))
+        _write_map(dict(files, **{'war3map.w3u': _units({'h000': {'ID': 'hfoo'}})}),
+                   os.path.join(self.root, 'with-units.w3x'))
+        writable = build_server([self.root], allow_write=True)
+
+        async def go():
+            async with Client(writable) as client:
+                tools = {t.name: t for t in (await client.list_tools()).tools}
+                result = await client.call_tool('transfer_objects', {
+                    'source': 'with-units.w3x', 'path': 'sample.w3x', 'dry_run': True})
+                return tools, result
+        tools, result = _run(go())
+        self.assertTrue(tools['transfer_objects'].annotations.destructive_hint)
+        self.assertFalse(result.is_error, result.content)
+        content = _json(result)
+        self.assertIsNone(content['path'])
+        self.assertEqual(content['objects'][0]['added'], 1)
+        self.assertEqual(content['changed'], ['war3map.w3u'])
+
     def test_model_text_and_edit_model(self):
         # MDL text through the server, then a replacement in it (#457).
         from wc3files.mcp import build_server

@@ -563,6 +563,77 @@ class TestRepairMap(EditTestCase):
                 E.repair_map(self.roots, 'old.w3x', passes)
 
 
+class TestTransferObjects(EditTestCase):
+    """transfer_objects (#458)."""
+
+    def setUp(self):
+        super().setUp()
+        from test_transfer import _units, _wts
+        files = _read_files(self.map)
+        source = dict(files, **{
+            'war3map.wts': _wts({2: 'Swordsman'}),
+            'war3map.w3u': _units({
+                'h000': {'ID': 'hfoo', 'unam': {'value': 'TRIGSTR_002', 'type': 3}},
+                'h002': {'ID': 'hfoo', 'unam': {'value': 'Archer', 'type': 3}}})})
+        target = dict(files, **{
+            'war3map.wts': _wts({2: 'Target Description'}),
+            'war3map.w3u': _units({
+                'h000': {'ID': 'hpea', 'unam': {'value': 'Target Unit', 'type': 3}}})})
+        _write_map(source, os.path.join(self.root, 'source.w3x'))
+        _write_map(target, os.path.join(self.root, 'target.w3x'))
+        self.target = _digest(os.path.join(self.root, 'target.w3x'))
+
+    def _names(self, path):
+        from test_transfer import _unit_names
+        return _unit_names(_read_files(os.path.join(self.root, path))['war3map.w3u'])
+
+    def test_dry_run_writes_nothing(self):
+        result = E.transfer_objects(self.roots, 'source.w3x', 'target.w3x', dry_run=True)
+        self.assertIsNone(result['path'])
+        self.assertEqual(result['objects'], [{
+            'type': 'w3u', 'member': 'war3map.w3u', 'added': 1, 'replaced': ['h000'],
+            'kept': [], 'remapped': {}}])
+        self.assertEqual(result['changed'], ['war3map.w3u', 'war3map.wts'])
+        self.assertFalse(os.path.exists(os.path.join(self.root, 'target.edited.w3x')))
+        self.assertEqual(_digest(os.path.join(self.root, 'target.w3x')), self.target)
+
+    def test_the_source_wins_and_its_strings_follow(self):
+        result = E.transfer_objects(self.roots, 'source.w3x', 'target.w3x')
+        self.assertEqual(result['path'], os.path.join(self.root, 'target.edited.w3x'))
+        # String 2 is taken in the target, so the copied name moves to 3.
+        self.assertEqual(result['strings'], {'2': 3})
+        self.assertEqual(self._names('target.edited.w3x'),
+                         {'h000': 'TRIGSTR_003', 'h002': 'Archer'})
+
+    def test_the_target_keeps_its_own(self):
+        result = E.transfer_objects(self.roots, 'source.w3x', 'target.w3x',
+                                    on_conflict='target', out='kept.w3x')
+        self.assertEqual(result['objects'][0]['kept'], ['h000'])
+        self.assertEqual(self._names('kept.w3x'), {'h000': 'Target Unit', 'h002': 'Archer'})
+
+    def test_remap_keeps_both(self):
+        result = E.transfer_objects(self.roots, 'source.w3x', 'target.w3x',
+                                    on_conflict='remap', out='both.w3x')
+        new = result['objects'][0]['remapped']['h000']
+        self.assertNotIn(new, ('h000', 'h002'))
+        self.assertEqual(self._names('both.w3x'), {'h000': 'Target Unit', 'h002': 'Archer',
+                                                   new: 'TRIGSTR_003'})
+
+    def test_types_choose_what_is_copied(self):
+        with self.assertRaises(ValueError):
+            # The source has units only.
+            E.transfer_objects(self.roots, 'source.w3x', 'target.w3x', types=['w3a'])
+
+    def test_refusals(self):
+        for kwargs in ({'on_conflict': 'merge'}, {'types': ['w3x']}):
+            with self.subTest(**kwargs), self.assertRaises(ValueError):
+                E.transfer_objects(self.roots, 'source.w3x', 'target.w3x', **kwargs)
+        with self.assertRaises(ValueError):
+            E.transfer_objects(self.roots, 'missing.w3x', 'target.w3x')
+        with self.assertRaises(PermissionError):
+            E.transfer_objects(self.roots, '../outside.w3x', 'target.w3x')
+
+
 class TestEditModel(EditTestCase):
     """edit_model (#457)."""
 

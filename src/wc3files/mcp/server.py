@@ -570,6 +570,33 @@ def build_server(folders, allow_write=False, game=None):
         dry_run first to see what would change."""
         return _edits.repair_map(roots, path, passes, dry_run, out)
 
+    @tool('Transfer objects between maps', writes=True)
+    def transfer_objects(
+            source: Annotated[str, Field(description=(
+                'The .w3x or .w3m map to copy the objects from. ' + _PATH))],
+            path: Annotated[str, Field(description=(
+                'The .w3x or .w3m map to copy the objects into. ' + _PATH))],
+            types: Annotated[list[R.EditObjectType] | None, Field(description=(
+                'The object types to copy (w3u units, w3t items, w3b destructables, '
+                'w3d doodads, w3a abilities, w3h buffs, w3q upgrades). Empty copies '
+                'them all.'))] = None,
+            on_conflict: Annotated[R.TransferConflict, Field(description=(
+                'For a rawcode both maps use: source (the source object replaces the '
+                "target's), target (the target keeps its own), or remap (the source "
+                'object takes a free rawcode, and its ability, build and train lists '
+                'follow; an edit of a default object becomes a new custom object).'))]
+            = 'source',
+            dry_run: Annotated[bool, Field(description=(
+                'Only report what would be copied; write nothing.'))] = False,
+            out: Out = '') -> R.TransferObjectsResult:
+        """Copy the object data of one map into another, as wc3files transfer
+        does with its objects part, and report per type what was added,
+        replaced, kept and remapped. The strings the copied objects use are
+        added to the target's war3map.wts, renumbered where the target uses
+        the number. Triggers are not copied: a remapped rawcode would not
+        reach them. Use dry_run first to see the conflicts."""
+        return _edits.transfer_objects(roots, source, path, types, on_conflict, dry_run, out)
+
     @tool('Edit a model', writes=True)
     def edit_model(
             path: Annotated[str, Field(description=(
