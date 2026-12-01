@@ -101,6 +101,29 @@ class TriggerTextResult(TypedDict):
         description='Given without names_only.')]]
 
 
+class RecoveredTrigger(TypedDict):
+    name: str
+    initially_on: bool
+    recovered: Annotated[int, Field(description=(
+        'Events, conditions and actions recovered as GUI functions.'))]
+    total: Annotated[int, Field(description='Events, conditions and actions in all.')]
+    lines: Annotated[list[str], Field(description='The trigger as the World Editor shows it.')]
+    not_recovered: Annotated[list[str], Field(description=(
+        'Script the recovery kept as custom script entries, as it reads in war3map.j.'))]
+
+
+class ScriptToTriggersResult(TypedDict):
+    path: str
+    coverage: Annotated[dict[str, float], Field(description=(
+        'Counts of triggers, variables, regions, cameras and sounds found, and of the '
+        'trigger functions recovered against their total, with the ratio.'))]
+    variables: Annotated[list[str], Field(description=(
+        'GUI variables (udg_ globals), without the udg_ prefix.'))]
+    names: NotRequired[Annotated[list[str], Field(description='Given with names_only.')]]
+    triggers: NotRequired[Annotated[list[RecoveredTrigger], Field(
+        description='Given without names_only.')]]
+
+
 class Finding(TypedDict):
     severity: Annotated[str, Field(description='issue (likely an error in game) or note.')]
     message: str
