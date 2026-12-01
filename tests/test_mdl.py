@@ -994,6 +994,23 @@ class TestMdlKeepsMdxData(unittest.TestCase):
             self.assertNotIn('LightType', save_mdl(model))
             self.assertSurvives(model)
 
+    def test_filter_mode_mdl_has_no_name_for(self):
+        """Mode 38210436 came back as 0, None (#445)."""
+        model = self.model(
+            'Textures 1 {\n\tBitmap {\n\t\tImage "White.blp",\n\t}\n}\n'
+            'Materials 1 {\n\tMaterial {\n\t\tLayer {\n\t\t\tFilterMode Blend,\n'
+            '\t\t\tstatic TextureID 0,\n\t\t}\n\t}\n}\n')
+        layer = model['materials'][0]['layers'][0]
+        layer['filterMode'] = 38210436
+        text = save_mdl(model)
+        self.assertIn('\t\t\tFilterMode None,\n\t\t\t// wc3files: FilterMode 38210436,\n', text)
+        self.assertEqual(load_mdl(text)['materials'][0]['layers'][0]['filterMode'], 38210436)
+        self.assertSurvives(model)
+        for mode in range(7):
+            layer['filterMode'] = mode
+            self.assertNotIn('wc3files: FilterMode', save_mdl(model))
+            self.assertSurvives(model)
+
     def test_light_static_behind_track(self):
         model = self.model(
             'Light "Lamp" {\n'

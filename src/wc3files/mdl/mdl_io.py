@@ -2241,8 +2241,12 @@ def _write_material_lines(material):
 def _write_layer_lines(layer):
     lines = ['\t\tLayer {']
     mode = layer.get('filterMode', 0)
-    mode_name = _FILTER_MODE_NAMES[mode] if 0 <= mode < len(_FILTER_MODE_NAMES) else 'None'
-    lines.append(f'\t\t\tFilterMode {mode_name},')
+    known = 0 <= mode < len(_FILTER_MODE_NAMES)
+    lines.append(f'\t\t\tFilterMode {_FILTER_MODE_NAMES[mode] if known else "None"},')
+    if not known:
+        # A mode MDL has no name for came back as 0: 3 layers of 3 corpus
+        # models (#445). The reader takes the number after the None.
+        lines.append(f'\t\t\t{EXTENSION_COMMENT}FilterMode {mode},')
     shading = layer.get('shadingFlags', 0)
     lines.extend(f'\t\t\t{name},' for name, bit in _LAYER_FLAGS.items() if shading & bit)
     tracks = layer.get('tracks') or {}
