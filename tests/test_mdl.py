@@ -1011,6 +1011,20 @@ class TestMdlKeepsMdxData(unittest.TestCase):
             self.assertNotIn('wc3files: FilterMode', save_mdl(model))
             self.assertSurvives(model)
 
+    def test_event_object_global_sequence(self):
+        """Global sequence 2 came back as none (#452)."""
+        model = self.model(
+            'EventObject "SNDxDUDS" {\n\tObjectId 5,\n'
+            '\tEventTrack 1 {\n\t\tGlobalSeqId 0,\n\t\t0,\n\t}\n}\n')
+        event = model['eventObjects'][-1]
+        self.assertEqual((event['globalSequenceId'], event['tracks']), (0, [0]))
+        event['globalSequenceId'] = 2
+        self.assertIn('\tEventTrack 1 {\n\t\tGlobalSeqId 2,\n\t\t0,\n\t}\n', save_mdl(model))
+        self.assertSurvives(model)
+        event['globalSequenceId'] = 0xFFFFFFFF
+        self.assertNotIn('GlobalSeqId', save_mdl(model))
+        self.assertSurvives(model)
+
     def test_head_or_tail_mdl_has_no_name_for(self):
         """Value 1698164 came back as 0, Head (#449)."""
         model = self.model('ParticleEmitter2 "Glow" {\n\tObjectId 5,\n\tTail,\n}\n')
