@@ -2188,6 +2188,9 @@ def _parse_collision_shape(tokens):
             tokens.expect('}')
         elif key == 'BoundsRadius':
             shape['radius'] = float(_parse_number(tokens.next()))
+        elif key == 'UnparsedTail':
+            data = tokens.next() if tokens.peek() not in (None, ',', '}') else ''
+            shape['unparsedTail'] = bytes.fromhex(data)
         else:
             tokens._i -= 1
             leftover = _parse_node_body(tokens, shape['node'])
@@ -2198,6 +2201,9 @@ def _parse_collision_shape(tokens):
         if tokens.peek() == ',':
             tokens.next()
     tokens.expect('}')
+    if 'unparsedTail' in shape:
+        # The MDX reader gives such a shape no vertices or radius.
+        del shape['vertices'], shape['radius']
     return shape
 
 
@@ -2769,6 +2775,15 @@ def _write_collision_shape_lines(shape):
     lines.extend(_write_node_lines(node))
     type_name = {0: 'Box', 1: 'Plane', 2: 'Sphere', 3: 'Cylinder'}.get(shape.get('type', 0), 'Box')
     lines.append(f'\t{type_name},')
+    if shape.get('unparsedTail') is not None:
+        # Fewer bytes than the type needs, kept as they are; other tools
+        # read a shape with no vertices.
+        data = shape['unparsedTail'].hex()
+        lines.append('\tVertices 0 {')
+        lines.append('\t}')
+        lines.append(f'\t{EXTENSION_COMMENT}UnparsedTail {data},'.replace(' ,', ','))
+        lines.append('}')
+        return lines
     vertices = shape.get('vertices') or []
     lines.append(f'\tVertices {len(vertices)} {{')
     for vertex in vertices:
