@@ -1011,6 +1011,26 @@ class TestMdlKeepsMdxData(unittest.TestCase):
             self.assertNotIn('wc3files: FilterMode', save_mdl(model))
             self.assertSurvives(model)
 
+    def test_collision_shape_shorter_than_its_type(self):
+        """A cylinder with two floats came back with none (#447)."""
+        model = self.model(
+            'CollisionShape "Plane_Col" {\n\tObjectId 5,\n\tCylinder,\n'
+            '\tVertices 2 {\n\t\t{ 0, 0, 0 },\n\t\t{ 0, 0, 50 },\n\t}\n'
+            '\tBoundsRadius 20,\n}\n')
+        self.assertNotIn('UnparsedTail', save_mdl(model))
+        self.assertSurvives(model)
+        for tail in (struct.pack('<2f', 100.0, 100.0), b''):
+            shape = model['collisionShapes'][0]
+            shape.pop('vertices', None)
+            shape.pop('radius', None)
+            shape['unparsedTail'] = tail
+            binary = save_mdx(model)
+            self.assertEqual(load_mdx(binary)['collisionShapes'][0]['unparsedTail'], tail)
+            text = save_mdl(model)
+            self.assertIn(f'\t// wc3files: UnparsedTail {tail.hex()},'.replace(' ,', ','), text)
+            self.assertEqual(load_mdl(text)['collisionShapes'][0], shape)
+            self.assertSurvives(model)
+
     def test_light_static_behind_track(self):
         model = self.model(
             'Light "Lamp" {\n'
