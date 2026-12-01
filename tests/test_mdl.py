@@ -1262,9 +1262,10 @@ class TestMdlKeepsMdxData(unittest.TestCase):
         return fields
 
     def test_every_name_field(self):
-        """Bytes after the text (#426) and text that is not UTF-8 (#427)
-        come back in every fixed-length name or path field."""
-        for case in ('padding', 'not utf-8'):
+        """Bytes after the text (#426), also when the text is empty
+        (#451), and text that is not UTF-8 (#427) come back in every
+        fixed-length name or path field."""
+        for case in ('padding', 'empty', 'not utf-8'):
             with self.subTest(case=case):
                 # version 1000: the material shader is in the MDX there
                 model = self.hd_model(self.NAMED)
@@ -1273,15 +1274,15 @@ class TestMdlKeepsMdxData(unittest.TestCase):
                 fields = self.named_fields(model)
                 self.assertEqual(len(fields), 23)
                 for number, (obj, key) in enumerate(fields):
-                    text = (obj.get(key) or '').encode('utf-8')
-                    if case == 'padding':
+                    text = b'' if case == 'empty' else (obj.get(key) or '').encode('utf-8')
+                    if case in ('padding', 'empty'):
                         raw = text + b'\x00' + bytes([number + 1]) + b'Z'
                     else:
                         raw = text + b'\xe9' + bytes([number + 1]) + b'\x00Z'
                     obj[key] = FixedString(raw.split(b'\x00')[0].decode('utf-8', errors='replace'), raw)
                 binary = save_mdx(model)
                 text = save_mdl(load_mdx(binary))
-                keyword = 'Padding' if case == 'padding' else 'Bytes'
+                keyword = 'Bytes' if case == 'not utf-8' else 'Padding'
                 self.assertEqual(text.count(f'// wc3files: {keyword} '), 23)
                 self.assertEqual(save_mdx(load_mdl(text)), binary)
 
