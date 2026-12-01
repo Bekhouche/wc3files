@@ -603,8 +603,9 @@ the same way), or the bits of a NaN float that is neither `nan` nor `-nan`
 (`// wc3files: NaNBits ffffff00,` after the line that has it), or the flags
 of a geoset animation with a colour but without the colour flag
 (`// wc3files: Flags 0,`), or a light type MDL has no name for
-(`// wc3files: LightType 512,`) or layer filter mode
-(`// wc3files: FilterMode 38210436,`), or the bytes of a collision shape
+(`// wc3files: LightType 512,`), layer filter mode
+(`// wc3files: FilterMode 38210436,`) or ParticleEmitter2 head or tail
+(`// wc3files: HeadOrTail 1698164,`), or the bytes of a collision shape
 shorter than its type needs (`// wc3files: UnparsedTail 0000c8420000c842,`),
 or a chunk
 MDX has and wc3files does not know, with its bytes in hex
