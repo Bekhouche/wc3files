@@ -188,6 +188,29 @@ class TestMcpServer(unittest.TestCase):
         self.assertEqual(result.structured_content['created'], ['h001'])
         self.assertTrue(os.path.exists(os.path.join(self.root, 'server-edit.w3x')))
 
+    def test_repair_map(self):
+        # A dry run through the server reports the old unit tables (#456).
+        from test_repair import old_tables
+        from wc3files.mcp import build_server
+        from wc3files.w3x.modes import _read_files, _write_map
+        files = _read_files(os.path.join(self.root, 'sample.w3x'))
+        files.update(old_tables())
+        _write_map(files, os.path.join(self.root, 'old-tables.w3x'))
+        writable = build_server([self.root], allow_write=True)
+
+        async def go():
+            async with Client(writable) as client:
+                tools = {t.name: t for t in (await client.list_tools()).tools}
+                result = await client.call_tool('repair_map', {
+                    'path': 'old-tables.w3x', 'passes': ['unit_skins'], 'dry_run': True})
+                return tools, result
+        tools, result = _run(go())
+        self.assertTrue(tools['repair_map'].annotations.destructive_hint)
+        self.assertFalse(result.is_error, result.content)
+        content = _json(result)
+        self.assertIsNone(content['path'])
+        self.assertEqual(content['changed'], ['Units\\UnitSkin.txt', 'Units\\UnitWeaponsSkin.txt'])
+
     def test_the_command_takes_allow_write(self):
         from wc3files.mcp.server import build_parser
         self.assertFalse(build_parser().parse_args(['--root', '.']).allow_write)
