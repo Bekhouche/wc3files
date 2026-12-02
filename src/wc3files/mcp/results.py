@@ -851,6 +851,18 @@ class SetIconResult(EditResult):
     warnings: list[str]
 
 
+LoadingLayout = Literal['classic', 'reforged']
+
+
+class SetLoadingScreenResult(EditResult):
+    model: Annotated[str, Field(description='The model the map info now points at.')]
+    layout: str
+    added: Annotated[list[str], Field(description='Members imported.')]
+    replaced: Annotated[list[str], Field(description='Members of the same name replaced.')]
+    map_info: Annotated[dict[str, Any], Field(description=(
+        'The war3map.w3i fields set: the model path, and the id -1 for a custom screen.'))]
+
+
 class EditObjectsResult(EditResult):
     object_type: str
     created: list[str]

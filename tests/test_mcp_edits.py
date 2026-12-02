@@ -816,6 +816,51 @@ class TestEditModel(EditTestCase):
         self.assertFalse(os.path.exists(os.path.join(self.root, 'sample.edited.mdx')))
 
 
+class TestSetLoadingScreen(EditTestCase):
+    """set_loading_screen (#473), with a made-up picture."""
+
+    def setUp(self):
+        super().setUp()
+        from wc3files.img import write_png
+        with open(os.path.join(self.root, 'screen.png'), 'wb') as handle:
+            handle.write(write_png(320, 240, bytes([200, 120, 40, 255]) * (320 * 240)))
+
+    def test_classic_then_reforged(self):
+        from wc3files.imp.imp_file import ImpFile
+        from wc3files.w3i import W3iFile
+        bs = chr(92)
+        result = E.set_loading_screen(self.roots, 'sample.w3x', 'screen.png', out='screen.w3x')
+        model = bs.join(('war3mapImported', 'LoadingScreen.mdx'))
+        self.assertEqual((result['model'], result['layout'], result['replaced']),
+                         (model, 'classic', []))
+        self.assertIn(model, result['added'])
+        self.assertGreater(len(result['added']), 1)               # the model and its tiles
+        self.assertEqual(result['map_info'], {'loading_screen.path': model,
+                                              'loading_screen.id': -1})
+        written = _read_files(result['path'])
+        info = W3iFile()
+        info.read(written['war3map.w3i'])
+        self.assertEqual(info.get_data()['loading_screen']['path'], model)
+        imports = ImpFile()
+        imports.read(written['war3map.imp'])
+        listed = [e['path'] for e in imports.get_data()['files']]
+        for name in result['added']:
+            self.assertIn(name, listed)
+        # again, in the Reforged layout and another folder: one texture
+        again = E.set_loading_screen(self.roots, 'screen.w3x', 'screen.png', layout='reforged',
+                                     prefix='Loading/Screen', out='again.w3x')
+        self.assertEqual(again['model'], bs.join(('Loading', 'Screen.mdx')))
+        self.assertEqual(len(again['added']), 2)
+
+    def test_refusals(self):
+        for options in ({'layout': 'wide'}, {'quality': 0}, {'prefix': '..\\x'},
+                        {'prefix': ''}, {'image': 'missing.png'}):
+            arguments = dict({'image': 'screen.png'}, **options)
+            with self.assertRaises(ValueError):
+                E.set_loading_screen(self.roots, 'sample.w3x', **arguments)
+        self.assertFalse(os.path.exists(os.path.join(self.root, 'sample.edited.w3x')))
+
+
 class TestSetIcon(EditTestCase):
     """set_icon (#343)."""
 

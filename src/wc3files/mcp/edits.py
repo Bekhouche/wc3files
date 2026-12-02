@@ -1247,6 +1247,44 @@ def edit_model(roots, path, member='', text='', replace=None, out=''):
                   'size': len(written), **summary})
 
 
+# ---- set_loading_screen -----------------------------------------------------
+
+LOADING_LAYOUTS = ('classic', 'reforged')
+LOADING_PREFIX = 'war3mapImported\\LoadingScreen'
+
+
+def set_loading_screen(roots, path, image, layout='classic', quality=85,
+                       prefix=LOADING_PREFIX, out=''):
+    """Give a map a loading screen made from one picture, as `wc3files
+    loading-screen` does (#473): the textures cut from it and the model
+    that shows them imported, and war3map.w3i pointed at the model."""
+    from wc3files.cli.main import _read_any_image
+    from wc3files.w3x.loading_screen import add_loading_screen
+    if layout not in LOADING_LAYOUTS:
+        raise ValueError(f"layout is classic or reforged, not {layout!r}")
+    if not 1 <= quality <= 100:
+        raise ValueError('quality is between 1 and 100')
+    parts = re.split(r'[\\/]', prefix or '')
+    if not all(re.fullmatch(r'[A-Za-z0-9_\-]+', part) for part in parts):
+        raise ValueError(f'prefix {prefix!r} must be folder and file names of letters, '
+                         'digits, _ or -, such as war3mapImported\\LoadingScreen')
+    picture = roots.resolve(image)
+    if not os.path.isfile(picture):
+        raise ValueError(f'{picture} is not a file')
+    source, out = target_path(roots, path, out)
+    files = _read_files(source)
+    width, height, rgba = _read_any_image(picture)
+    written, report = add_loading_screen(files, rgba, width, height, layout=layout,
+                                         prefix='\\'.join(parts), quality=quality)
+    changed = {name: data for name, data in written.items() if files.get(name) != data}
+    result = commit(source, written, changed, out)
+    result.update({'model': report['model'], 'layout': layout, 'added': report['added'],
+                   'replaced': report['replaced'],
+                   'map_info': {'loading_screen.path': report['model'],
+                                'loading_screen.id': -1}})
+    return plain(result)
+
+
 # ---- set_icon ---------------------------------------------------------------
 
 BS = chr(92)        # a backslash, the separator of paths inside a map

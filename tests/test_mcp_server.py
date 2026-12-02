@@ -234,6 +234,32 @@ class TestMcpServer(unittest.TestCase):
         self.assertIsNone(content['path'])
         self.assertEqual(content['changed'], ['Units\\UnitSkin.txt', 'Units\\UnitWeaponsSkin.txt'])
 
+    def test_set_loading_screen(self):
+        # A made-up picture set as the loading screen through the server (#473).
+        from wc3files.img import write_png
+        from wc3files.mcp import build_server
+        picture = os.path.join(self.root, 'screen.png')
+        target = os.path.join(self.root, 'screen-out.w3x')
+        with open(picture, 'wb') as handle:
+            handle.write(write_png(64, 48, bytes([200, 120, 40, 255]) * (64 * 48)))
+        for name in (picture, target):
+            self.addCleanup(lambda p=name: os.path.exists(p) and os.remove(p))
+        writable = build_server([self.root], allow_write=True)
+
+        async def go():
+            async with Client(writable) as client:
+                tools = {t.name: t for t in (await client.list_tools()).tools}
+                result = await client.call_tool('set_loading_screen', {
+                    'path': 'sample.w3x', 'image': 'screen.png', 'layout': 'reforged',
+                    'out': 'screen-out.w3x'})
+                return tools, result
+        tools, result = _run(go())
+        self.assertTrue(tools['set_loading_screen'].annotations.destructive_hint)
+        self.assertFalse(result.is_error, result.content)
+        content = result.structured_content
+        self.assertEqual(content['model'], 'war3mapImported\\LoadingScreen.mdx')
+        self.assertIn('war3map.w3i', content['changed_members'])
+
     def test_update_minimap(self):
         # Both images written through the server, without --game (#472).
         from wc3files.mcp import build_server
