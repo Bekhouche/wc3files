@@ -24,7 +24,8 @@ INSTRUCTIONS = (
     'versions; map_image shows a map; game_files, game_file and game_image read '
     'the installed game; replay_actions lists what players did; '
     'missing_files finds missing textures and unused imports; map_translation '
-    'lists the strings to translate; '
+    'lists the strings to translate, and check_strings the ones the game shows '
+    'wrong; '
     'compile_script compiles and checks vJass, Zinc, '
     'cJass and Luck code, and run_script runs a map script without the game; '
     'read_member gives any member as data. Every tool '
@@ -370,6 +371,25 @@ def build_server(folders, allow_write=False, game=None):
         <A000,DataA1>), and give them to apply_translation, which the
         server has with --allow-write."""
         return _tools.map_translation(roots, path, keys, max_chars)
+
+    @tool('Check the strings of a map')
+    def check_strings(
+            path: MapPath,
+            severity: Annotated[R.StringSeverity, Field(description=(
+                'issue or note; empty lists both.'))] = '',
+            kind: Annotated[R.StringKind, Field(description=(
+                'One kind of finding; empty lists all.'))] = '',
+            limit: Annotated[int, Field(description=(
+                'Most findings to return; issues and notes count them all. Default 200.'),
+                ge=1, le=2000)] = _tools.FINDINGS_LIMIT,
+            max_chars: MaxChars = _tools.DEFAULT_MAX_CHARS) -> R.CheckStringsResult:
+        """Find the strings of a map that the game shows wrong, as wc3files
+        map-strings --check does: a TRIGSTR_ reference with no entry in
+        war3map.wts, a <A000,DataA1> reference to an object or field that
+        does not exist, and, as notes, tooltips that name another object of
+        the map (usually a copied object whose tooltip was not changed). Use
+        it after editing object data or translating a map."""
+        return _tools.check_strings(roots, path, severity, kind, limit, max_chars)
 
     @tool('Compare two versions of a map')
     def compare_maps(

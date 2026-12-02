@@ -847,6 +847,38 @@ def map_translation(roots, path, keys=None, max_chars=DEFAULT_MAX_CHARS):
     return limited({'path': path, 'total': len(found), 'strings': strings}, max_chars)
 
 
+STRING_SEVERITIES = ('', 'issue', 'note')
+STRING_KINDS = ('', 'missing string', 'unresolved reference', "other object's name")
+FINDINGS_LIMIT = 200
+
+
+def check_strings(roots, path, severity='', kind='', limit=FINDINGS_LIMIT,
+                  max_chars=DEFAULT_MAX_CHARS):
+    """The strings of a map the game shows wrong, as `wc3files map-strings
+    --check` finds them (#467): {path, issues, notes, findings, shown}.
+    `issues` and `notes` count every finding; `findings` holds those of
+    `severity` and `kind` (empty for all), at most `limit` of them."""
+    from wc3files.w3x.strings import check_strings as _check
+    if severity not in STRING_SEVERITIES:
+        raise ValueError(f"severity is issue, note or empty, not {severity!r}")
+    if kind not in STRING_KINDS:
+        raise ValueError(f"kind is one of {', '.join(repr(k) for k in STRING_KINDS[1:])} "
+                         f"or empty, not {kind!r}")
+    if not (1 <= limit <= 2000):
+        raise ValueError('limit is between 1 and 2000')
+    path = roots.resolve(path)
+    if not _is_map(path):
+        raise ValueError(f'{path} is not a .w3x or .w3m map')
+    files = {name: bytes(data) for name, data in read_map(path).files.items()
+             if data is not None}
+    found = _check(files)
+    chosen = [f for f in found if (not severity or f['severity'] == severity)
+              and (not kind or f['kind'] == kind)]
+    issues = sum(1 for f in found if f['severity'] == 'issue')
+    return limited({'path': path, 'issues': issues, 'notes': len(found) - issues,
+                    'findings': chosen[:limit], 'shown': min(len(chosen), limit)}, max_chars)
+
+
 ACTIONS_LIMIT = 200
 
 
