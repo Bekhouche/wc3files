@@ -24,6 +24,36 @@ def _trigger(name, comment, parent):
             'run_on_map_init': False, 'parent_id': parent, 'functions': []}
 
 
+def add_ui_to_map(files, layout, trigger_name='UI', function='CreateUI', toc=None):
+    """(files, language): a map's {name: bytes} members with add_ui_trigger
+    run on its war3map.wtg and war3map.wct, in the map's script language
+    (war3map.w3i `script_type`, JASS when the map has no w3i). A map with no
+    trigger editor data raises UiError."""
+    from wc3files.w3i import W3iFile
+    from wc3files.wtg import MapCustomTextTriggersFile, MapTriggersFile
+    files = dict(files)
+    found = {name.lower(): name for name, data in files.items() if data is not None}
+    for needed in ('war3map.wtg', 'war3map.wct'):
+        if needed not in found:
+            raise UiError(f'the map has no {needed}, so there is no trigger editor data '
+                          f'to add to')
+    language = 'jass'
+    if 'war3map.w3i' in found:
+        info = W3iFile()
+        info.read(files[found['war3map.w3i']])
+        language = 'lua' if info.get_data().get('script_type') == 'lua' else 'jass'
+    triggers = MapTriggersFile()
+    triggers.read(files[found['war3map.wtg']])
+    texts = MapCustomTextTriggersFile()
+    texts.read(files[found['war3map.wct']])
+    wtg, wct = triggers.get_data(), texts.get_data()
+    add_ui_trigger(wtg, wct, layout, trigger_name=trigger_name, language=language,
+                   function=function, toc=toc)
+    files[found['war3map.wtg']] = triggers.import_data(wtg).to_bytes()
+    files[found['war3map.wct']] = texts.import_data(wct).to_bytes()
+    return files, language
+
+
 def add_ui_trigger(wtg, wct, layout, trigger_name='UI', category='UI', language='jass',
                    function='CreateUI', toc=None):
     """Merge a custom-text trigger `trigger_name` that creates `layout` into

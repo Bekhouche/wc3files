@@ -2010,31 +2010,14 @@ def _cmd_ui_build(args):
 
 def _ui_into_map(layout, args):
     from wc3files import ui
-    from wc3files.w3i import W3iFile
-    from wc3files.wtg import MapTriggersFile, MapCustomTextTriggersFile
     from wc3files.w3x.w3x_file import read_map
 
-    archive = read_map(args.map)
-    files = archive.files
-    found = {name.lower(): name for name, data in files.items() if data is not None}
-    for needed in ('war3map.wtg', 'war3map.wct'):
-        if needed not in found:
-            raise ValueError(f'{args.map} has no {needed}, so there is no trigger editor '
-                             f'data to add to')
-    language = 'jass'
-    if 'war3map.w3i' in found:
-        info = W3iFile()
-        info.read(files[found['war3map.w3i']])
-        language = 'lua' if info.get_data().get('script_type') == 'lua' else 'jass'
-    triggers = MapTriggersFile()
-    triggers.read(files[found['war3map.wtg']])
-    texts = MapCustomTextTriggersFile()
-    texts.read(files[found['war3map.wct']])
-    wtg, wct = triggers.get_data(), texts.get_data()
-    ui.add_ui_trigger(wtg, wct, layout, trigger_name=args.trigger_name,
-                      language=language, function=args.function, toc=args.toc)
-    files[found['war3map.wtg']] = triggers.import_data(wtg).to_bytes()
-    files[found['war3map.wct']] = texts.import_data(wct).to_bytes()
+    try:
+        files, language = ui.add_ui_to_map(read_map(args.map).files, layout,
+                                           trigger_name=args.trigger_name,
+                                           function=args.function, toc=args.toc)
+    except ui.UiError as exc:
+        raise ValueError(f'{args.map}: {exc}') from None
     W3xFile().build_from_files(files, args.out)
     print(f"Wrote {args.out} (trigger {args.trigger_name!r}, {language}); it runs once the "
           f"map is saved in the World Editor", file=sys.stderr)

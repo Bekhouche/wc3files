@@ -921,6 +921,44 @@ def add_locale_tables(roots, path, tables, dry_run=False, out=''):
     return plain(result)
 
 
+# ---- add_ui ---------------------------------------------------------------
+
+def add_ui(roots, path, layout, trigger_name='UI', function='CreateUI', toc='', out=''):
+    """Add the frames of a UI layout to a map as a custom-text trigger, as
+    `wc3files ui-build --map` does (#471). `layout` is the JSON of a layout
+    or the text of an .fdf; it is checked before anything is written."""
+    import re
+    from wc3files import ui
+    from wc3files.fdf import FdfFile
+    text = (layout or '').strip()
+    if not text:
+        raise ValueError('layout is empty')
+    if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', function or ''):
+        raise ValueError(f'{function!r} is not a function name')
+    if not (trigger_name or '').strip():
+        raise ValueError('trigger_name is empty')
+    left_out = []
+    if text.startswith('{'):
+        parsed = ui.Layout.from_json(text)
+    else:
+        # bytes, so a one-line text is never taken for a path to read
+        parsed, left_out = ui.from_fdf(FdfFile().read(text.encode('utf-8')))
+    warnings = parsed.check()
+    frames = sum(1 for _ in parsed.walk())
+    if not frames:
+        raise ValueError('the layout has no frames')
+    source, out = target_path(roots, path, out)
+    files = _read_files(source)
+    written, language = ui.add_ui_to_map(files, parsed, trigger_name=trigger_name,
+                                         function=function, toc=toc or None)
+    changed = {name: data for name, data in written.items() if files.get(name) != data}
+    result = commit(source, written, changed, out)
+    result.update({'trigger': trigger_name, 'language': language,
+                   'frames': frames, 'warnings': list(warnings),
+                   'left_out': sorted(left_out)})
+    return plain(result)
+
+
 # ---- optimize_map ---------------------------------------------------------
 
 OPTIMIZE_PASSES = ('remove_unused_objects', 'computed_text', 'mdx_squeeze', 'remove_we_only')
