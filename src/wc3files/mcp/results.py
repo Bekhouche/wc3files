@@ -687,6 +687,32 @@ class ApplyTranslationResult(EditResult):
     empty: Annotated[int, Field(description='Keys given with an empty text, left as they were.')]
 
 
+Locale = Literal['enUS', 'deDE', 'esES', 'esMX', 'frFR', 'itIT', 'jaJP', 'koKR', 'plPL',
+                 'ptBR', 'ruRU', 'thTH', 'zhCN', 'zhTW']
+
+
+class LocaleReport(TypedDict):
+    applied: Annotated[int, Field(description='Strings written in the translation.')]
+    empty: Annotated[int, Field(description=(
+        'Keys given with an empty text; the table keeps the map\'s text for them.'))]
+    not_written: Annotated[list[str], Field(description=(
+        'Keys whose text in the map is empty, so no table can replace it.'))]
+    member: Annotated[str, Field(description='The string table written.')]
+
+
+class AddLocaleTablesResult(TypedDict):
+    path: Annotated[str | None, Field(description='The map written; null for a dry run.')]
+    source: str
+    dry_run: bool
+    locales: Annotated[dict[str, LocaleReport], Field(description='Per locale.')]
+    externalized: Annotated[int, Field(description=(
+        'Inline texts of the object data and map info moved into war3map.wts, since a '
+        'table only replaces texts with a TRIGSTR_ reference.'))]
+    changed: Annotated[list[str], Field(description='Members written or added.')]
+    overwrote_source: NotRequired[bool]
+    changed_members: NotRequired[list[str]]
+
+
 OptimizePass = Literal['remove_unused_objects', 'computed_text', 'mdx_squeeze', 'remove_we_only']
 
 

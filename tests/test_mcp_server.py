@@ -234,6 +234,33 @@ class TestMcpServer(unittest.TestCase):
         self.assertIsNone(content['path'])
         self.assertEqual(content['changed'], ['Units\\UnitSkin.txt', 'Units\\UnitWeaponsSkin.txt'])
 
+    def test_add_locale_tables(self):
+        # A dry run through the server reports the table of each locale (#470).
+        from test_translation import NEW
+        from wc3files.mcp import build_server
+        from wc3files.w3x.modes import _write_map
+        _write_map(NEW, os.path.join(self.root, 'translation.w3x'))
+        self.addCleanup(os.remove, os.path.join(self.root, 'translation.w3x'))
+        writable = build_server([self.root], allow_write=True)
+
+        async def go():
+            async with Client(writable) as client:
+                tools = {t.name: t for t in (await client.list_tools()).tools}
+                result = await client.call_tool('add_locale_tables', {
+                    'path': 'translation.w3x', 'dry_run': True,
+                    'tables': {'frFR': {'w3u/h001/Name': 'Chevalier'}}})
+                refused = await client.call_tool('add_locale_tables', {
+                    'path': 'translation.w3x', 'tables': {'fr': {'w3u/h001/Name': 'x'}}})
+                return tools, result, refused
+        tools, result, refused = _run(go())
+        self.assertTrue(tools['add_locale_tables'].annotations.destructive_hint)
+        self.assertFalse(result.is_error, result.content)
+        content = _json(result)
+        self.assertIsNone(content['path'])
+        self.assertEqual(content['locales']['frFR']['applied'], 1)
+        self.assertIn('_Locales\\frFR.w3mod\\war3map.wts', content['changed'])
+        self.assertTrue(refused.is_error)
+
     def test_transfer_objects(self):
         # A dry run through the server reports the objects it would copy (#458).
         from test_transfer import _units
