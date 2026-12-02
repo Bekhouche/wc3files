@@ -24,7 +24,7 @@ TOOLS = ['check_script', 'compare_maps', 'compile_script', 'desync_info', 'game_
          'map_overview', 'map_records', 'map_translation', 'missing_files', 'model_info', 'model_text',
          'object_data',
          'placed_objects', 'read_member', 'replay_actions', 'replay_info', 'run_script',
-         'save_info', 'trigger_text']
+         'save_info', 'script_to_triggers', 'trigger_text']
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Tools that return an image, which has no output schema.
 IMAGE_TOOLS = ('game_image', 'map_image')
@@ -126,6 +126,8 @@ class TestMcpServer(unittest.TestCase):
             ('desync_info', {'path': 'desync-one', 'other': 'desync-two'},
              lambda: T.desync_info(roots, 'desync-one', 'desync-two')),
             ('save_info', {'path': 'game.w3z'}, lambda: T.save_info(roots, 'game.w3z')),
+            ('script_to_triggers', {'path': 'sample.w3x'},
+             lambda: T.script_to_triggers(roots, 'sample.w3x')),
             ('compile_script', {'path': 'sample.j'}, lambda: T.compile_script(roots, path='sample.j')),
             ('compile_script', {'code': BROKEN}, lambda: T.compile_script(roots, code=BROKEN)),
             ('compare_maps', {'old': 'sample.w3x', 'new': 'sample.w3x'},

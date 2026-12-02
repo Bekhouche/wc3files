@@ -15,6 +15,7 @@ section to the new version and its date.
 - MCP tool `repair_map` (with `--allow-write`): the repair passes of `map-repair` on a map, today `unit_skins`, with a dry run and a report of what each pass changed (#456).
 - MCP tools `model_text` and `edit_model` (the second with `--allow-write`): a model, in a map or on disk, as MDL text, whole or by lines, and a model written back from MDL text, whole or as exact replacements, in its own format, with its summary before and after (#457).
 - MCP tool `transfer_objects` (with `--allow-write`): the object data of one map copied into another, all types or some, with a rawcode both use going to the source or the target or remapped, a dry run, and a report per type of the objects added, replaced, kept and remapped (#458).
+- MCP tool `script_to_triggers`: GUI triggers recovered from a map's `war3map.j`, as the World Editor shows them, with each trigger's coverage and the script it kept as custom script (#459).
 - MCP tools `desync_info` and `save_info`: a desync folder summarized, or two players' desync logs compared block by block, and a saved game's map, host, build and game caches (#460).
 
 ## [0.18.0] - 2026-12-01

@@ -200,6 +200,27 @@ def build_server(folders, allow_write=False, game=None):
         war3map.lua gives."""
         return _tools.trigger_text(roots, path, name, names_only, max_chars)
 
+    @tool('Triggers recovered from a script')
+    def script_to_triggers(
+            path: Annotated[str, Field(description=(
+                'A .w3x or .w3m map, whose war3map.j and object data are read, or a '
+                '.j script file. ' + _PATH))],
+            name: Annotated[str, Field(description=(
+                'Keep only the triggers whose name contains this text, ignoring '
+                'case. Empty keeps all.'))] = '',
+            names_only: Annotated[bool, Field(description=(
+                'Return only the trigger names. Use it first on a large map, then '
+                'ask for single triggers by name.'))] = False,
+            max_chars: MaxChars = _tools.DEFAULT_MAX_CHARS) -> R.ScriptToTriggersResult:
+        """Recover GUI triggers from the JASS the World Editor generated,
+        for a map whose war3map.wtg was stripped, and show them as the World
+        Editor would. Each trigger gives how many of its events, conditions
+        and actions were recovered, and the script lines kept as custom
+        script. Categories and triggers written as custom text do not survive
+        into the script. Lua maps are not covered. On a map that still has
+        its war3map.wtg, trigger_text reads that instead."""
+        return _tools.script_to_triggers(roots, path, name, names_only, max_chars)
+
     @tool('Check a script')
     def check_script(
             path: Annotated[str, Field(description=(
