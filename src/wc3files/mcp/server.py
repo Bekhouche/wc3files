@@ -645,6 +645,27 @@ def build_server(folders, allow_write=False, game=None):
         anything is written."""
         return _edits.apply_translation(roots, path, translations, out)
 
+    @tool('Add locale string tables', writes=True)
+    def add_locale_tables(
+            path: MapPath,
+            tables: Annotated[dict[R.Locale, dict[str, str]], Field(description=(
+                'Locale to {key: translated text}, with the keys map_translation gives, '
+                'such as {"frFR": {"w3u/h000/Name": "Fantassin"}, "deDE": {...}}. Keys '
+                'not given keep the map\'s text in that table; a key the map does not '
+                'have refuses the call.'), min_length=1)],
+            dry_run: Annotated[bool, Field(description=(
+                'Only report what would be written; write nothing.'))] = False,
+            out: Out = '') -> R.AddLocaleTablesResult:
+        """Write a string table for each locale into a map, as wc3files
+        map-translate locales does: _Locales\\<locale>.w3mod\\war3map.wts,
+        listed in war3map.imp, so the game shows each player the texts of
+        their own language, and the map's own war3map.wts stays the text for
+        every other locale. Inline texts of the object data and map info are
+        moved into war3map.wts first, since a table only replaces texts with
+        a TRIGSTR_ reference. A table already in the map is replaced. Use
+        apply_translation instead to write one language over the map's own."""
+        return _edits.add_locale_tables(roots, path, tables, dry_run, out)
+
     @tool('Optimize a map', writes=True)
     def optimize_map(
             path: MapPath,

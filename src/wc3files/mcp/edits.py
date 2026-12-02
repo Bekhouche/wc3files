@@ -881,6 +881,46 @@ def apply_translation(roots, path, translations, out=''):
     return plain(result)
 
 
+# ---- add_locale_tables ----------------------------------------------------
+
+def add_locale_tables(roots, path, tables, dry_run=False, out=''):
+    """Write a string table for each locale of `tables` ({locale: {key:
+    text}}, keys as map_translation gives them) into a map, as `wc3files
+    map-translate locales` does (#470), so the game shows each player the
+    texts of their own language."""
+    from wc3files.w3x.translation import LOCALES, locale_tables, string_keys
+    if not tables:
+        raise ValueError('tables is empty')
+    for locale in tables:
+        if locale not in LOCALES:
+            raise ValueError(f'unknown locale {locale!r}: the game uses {", ".join(LOCALES)}')
+    source, out = target_path(roots, path, out)
+    files = _read_files(source)
+    keys = string_keys(files)
+    unknown = sorted({key for texts in tables.values() for key in texts if key not in keys})
+    if unknown:
+        raise ValueError(f'{len(unknown)} key(s) are not in the map, such as '
+                         + ', '.join(unknown[:5]) + '; map_translation lists its keys')
+    translations = {
+        locale: {'strings': {key: {'source': keys[key]['text'], 'translation': text}
+                             for key, text in texts.items()}}
+        for locale, texts in tables.items()}
+    written, reports = locale_tables(files, translations)
+    changed = {name: data for name, data in written.items() if files.get(name) != data}
+    locales = {locale: {'applied': report['applied'], 'empty': report['untranslated'],
+                        'not_written': report['unknown'],
+                        'member': f'_Locales\\{locale}.w3mod\\war3map.wts'}
+               for locale, report in reports.items()}
+    result = {'locales': locales,
+              'externalized': next(iter(reports.values()))['externalized'],
+              'changed': sorted(changed), 'dry_run': bool(dry_run)}
+    if dry_run:
+        result.update({'path': None, 'source': source})
+        return plain(result)
+    result.update(commit(source, written, changed, out))
+    return plain(result)
+
+
 # ---- optimize_map ---------------------------------------------------------
 
 OPTIMIZE_PASSES = ('remove_unused_objects', 'computed_text', 'mdx_squeeze', 'remove_we_only')

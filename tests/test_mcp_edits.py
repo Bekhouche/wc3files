@@ -493,6 +493,33 @@ class TestApplyTranslation(EditTestCase):
                           after['script/Trig_Intro_Actions/3'], after['w3u/h000/Name']),
                          ('Chevalier', 'Carte', 'Bonne chance.', 'Footman'))
 
+    def test_locale_tables(self):
+        # Two locales (#470): the French table translates a unit name kept
+        # inline and a script string; German leaves one key empty.
+        dry = E.add_locale_tables(self.roots, 'strings.w3x', {
+            'frFR': {'w3u/h001/Name': 'Chevalier'}}, dry_run=True)
+        self.assertEqual((dry['path'], dry['locales']['frFR']['applied']), (None, 1))
+        self.assertFalse(os.path.exists(os.path.join(self.root, 'strings.edited.w3x')))
+        result = E.add_locale_tables(self.roots, 'strings.w3x', {
+            'frFR': {'w3u/h001/Name': 'Chevalier', 'script/Trig_Intro_Actions/3': 'Bonne chance.'},
+            'deDE': {'w3u/h001/Name': 'Ritter', 'w3i/map_name': ''}}, out='locales.w3x')
+        self.assertEqual((result['locales']['frFR']['applied'], result['locales']['deDE']['applied'],
+                          result['locales']['deDE']['empty']), (2, 1, 1))
+        self.assertGreater(result['externalized'], 0)
+        self.assertIn('_Locales\\frFR.w3mod\\war3map.wts', result['changed_members'])
+        from wc3files.w3x.translation import locale_translations
+        files = E._read_files(os.path.join(self.root, 'locales.w3x'))
+        tables = locale_translations(files)
+        self.assertEqual(sorted(tables), ['deDE', 'frFR'])
+        self.assertEqual(tables['frFR']['strings']['w3u/h001/Name']['translation'], 'Chevalier')
+        self.assertEqual(tables['deDE']['strings']['w3u/h001/Name']['translation'], 'Ritter')
+        # the map's own text stays
+        self.assertEqual(T.map_translation(self.roots, 'locales.w3x')['strings']['w3u/h001/Name'],
+                         'Knight')
+        for bad in ({}, {'fr': {'w3u/h001/Name': 'x'}}, {'frFR': {'w3u/hxxx/Name': 'x'}}):
+            with self.assertRaises(ValueError):
+                E.add_locale_tables(self.roots, 'strings.w3x', bad)
+
     def test_refusals(self):
         with self.assertRaises(ValueError) as caught:
             E.apply_translation(self.roots, 'strings.w3x', {'w3u/hxxx/Name': 'x'})
