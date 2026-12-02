@@ -804,6 +804,28 @@ def build_server(folders, allow_write=False, game=None):
         model file is written in place of a map."""
         return _edits.edit_model(roots, path, member, text, replace or None, out)
 
+    @tool('Set a loading screen', writes=True)
+    def set_loading_screen(
+            path: MapPath,
+            image: Annotated[str, Field(description=(
+                'The picture: .png, .blp, .dds, .tga, .bmp or .tif. ' + _PATH))],
+            layout: Annotated[R.LoadingLayout, Field(description=(
+                "classic: the game's own layout, four tiles of a 1024 by 768 picture; "
+                'reforged: one full-screen texture.'))] = 'classic',
+            quality: Annotated[int, Field(description=(
+                'The JPEG quality of the textures, default 85.'), ge=1, le=100)] = 85,
+            prefix: Annotated[str, Field(description=(
+                'The path of the model without .mdx, and the start of the names of the '
+                'textures, default war3mapImported\\LoadingScreen.'))] = _edits.LOADING_PREFIX,
+            out: Out = '') -> R.SetLoadingScreenResult:
+        """Give a map a loading screen made from one picture, as wc3files
+        loading-screen does: the picture is cut into the textures of a
+        loading screen, the model that shows them is written, both are
+        imported and listed in war3map.imp, and the map info points at the
+        model. Files of the same names are replaced, so calling it again
+        changes the picture."""
+        return _edits.set_loading_screen(roots, path, image, layout, quality, prefix, out)
+
     @tool('Set an icon', writes=True)
     def set_icon(
             path: MapPath,
