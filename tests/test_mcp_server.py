@@ -20,7 +20,7 @@ except ImportError:  # pragma: no cover
 
 TOOLS = ['check_script', 'check_strings', 'compare_maps', 'compile_script', 'desync_info', 'game_file',
          'game_files',
-         'game_image', 'list_files', 'list_members', 'map_image', 'map_info',
+         'game_image', 'list_files', 'list_members', 'map_description', 'map_image', 'map_info',
          'map_overview', 'map_records', 'map_translation', 'missing_files', 'model_info', 'model_text',
          'object_data',
          'placed_objects', 'read_member', 'replay_actions', 'replay_info', 'run_script',
@@ -131,6 +131,8 @@ class TestMcpServer(unittest.TestCase):
              lambda: T.desync_info(roots, 'desync-one', 'desync-two')),
             ('save_info', {'path': 'game.w3z'}, lambda: T.save_info(roots, 'game.w3z')),
             ('check_strings', {'path': 'strings.w3x'}, lambda: T.check_strings(roots, 'strings.w3x')),
+            ('map_description', {'path': 'sample.w3x', 'format': 'markdown'},
+             lambda: T.map_description(roots, 'sample.w3x', 'markdown')),
             ('script_to_triggers', {'path': 'sample.w3x'},
              lambda: T.script_to_triggers(roots, 'sample.w3x')),
             ('compile_script', {'path': 'sample.j'}, lambda: T.compile_script(roots, path='sample.j')),

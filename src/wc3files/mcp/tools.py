@@ -879,6 +879,27 @@ def check_strings(roots, path, severity='', kind='', limit=FINDINGS_LIMIT,
                     'findings': chosen[:limit], 'shown': min(len(chosen), limit)}, max_chars)
 
 
+DESCRIPTION_FORMATS = ('bbcode', 'markdown')
+
+
+def map_description(roots, path, format='bbcode', template='', max_chars=DEFAULT_MAX_CHARS):
+    """A description of a map from its own data, as `wc3files
+    map-description` writes it (#468): {path, format, summary, text}.
+    `summary` is what the text is written from; `template` is a
+    string.Template filled instead of the format's default one."""
+    from wc3files.w3x.description import map_summary, render
+    if format not in DESCRIPTION_FORMATS:
+        raise ValueError(f"format is bbcode or markdown, not {format!r}")
+    path = roots.resolve(path)
+    if not _is_map(path):
+        raise ValueError(f'{path} is not a .w3x or .w3m map')
+    files = {name: bytes(data) for name, data in read_map(path).files.items()
+             if data is not None}
+    summary = map_summary(files)
+    return limited({'path': path, 'format': format, 'summary': summary,
+                    'text': render(summary, format, template or None)}, max_chars)
+
+
 ACTIONS_LIMIT = 200
 
 

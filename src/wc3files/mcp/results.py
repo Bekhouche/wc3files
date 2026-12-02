@@ -288,6 +288,59 @@ class StringFinding(TypedDict):
     message: str
 
 
+DescriptionFormat = Literal['bbcode', 'markdown']
+
+
+class DescriptionPlayer(TypedDict):
+    id: int | None
+    name: str
+    controller: Annotated[str, Field(description='User, Computer, Neutral or Rescuable.')]
+    race: Annotated[str, Field(description='Selectable, Human, Orc, Undead or Night Elf.')]
+    start: Annotated[list[float | None], Field(description='The start location, [x, y].')]
+
+
+class DescriptionForce(TypedDict):
+    name: str
+    players: Annotated[list[str], Field(description='The names of its players.')]
+
+
+class StartLocation(TypedDict):
+    player: str
+    x: float
+    y: float
+
+
+class GoldMine(TypedDict):
+    gold: int
+    x: float
+    y: float
+    main: Annotated[bool, Field(description=(
+        'True for a mine near a start location (a main base), false for an expansion.'))]
+
+
+class MapSummary(TypedDict):
+    name: str
+    author: str
+    description: str
+    players_recommended: str
+    players: list[DescriptionPlayer]
+    forces: list[DescriptionForce]
+    size: Annotated[list[int | None], Field(description='The playable size, [width, height].')]
+    tileset: str
+    melee: Annotated[bool, Field(description=(
+        'The melee flag of the map info, or start locations and gold mines placed.'))]
+    editor_version: int | None
+    start_locations: Annotated[list[StartLocation], Field(description='For a melee map.')]
+    gold_mines: Annotated[list[GoldMine], Field(description='For a melee map.')]
+
+
+class MapDescriptionResult(TypedDict):
+    path: str
+    format: str
+    summary: Annotated[MapSummary, Field(description='The data the text is written from.')]
+    text: Annotated[str, Field(description='The description, ready to paste.')]
+
+
 class CheckStringsResult(TypedDict):
     path: str
     issues: Annotated[int, Field(description='Every finding with severity issue.')]
