@@ -1280,3 +1280,62 @@ def map_overview(roots, path):
         },
         'objects': objects,
     })
+
+
+def _desync_log(path):
+    """The desync .log of a desync folder, or `path` itself when it is the
+    .log file."""
+    from wc3files.desync import find_files
+    if os.path.isdir(path):
+        found = find_files(path)['log']
+        if not found:
+            raise ValueError(f'{path}: no desync .log file')
+        return found
+    if not path.lower().endswith('.log'):
+        raise ValueError(f'{path} is not a desync folder or a .log file')
+    if not os.path.isfile(path):
+        raise ValueError(f'{path} does not exist')
+    return path
+
+
+def desync_info(roots, path, other='', all_turns=False, max_chars=DEFAULT_MAX_CHARS):
+    """A desync folder summarized as `wc3files desync-info` does (#460),
+    and with `other`, the blocks where the two players' logs differ, as
+    `wc3files desync-diff` gives them."""
+    from wc3files.desync import DesyncLog, code_name, diff_logs, summarize_folder
+    path = roots.resolve(path)
+    result = {'path': path}
+    if os.path.isdir(path):
+        result['summary'] = summarize_folder(path)
+    else:
+        _desync_log(path)
+    if other:
+        other = roots.resolve(other)
+        differences = diff_logs(DesyncLog().read(_desync_log(path)),
+                                DesyncLog().read(_desync_log(other)))
+        result['other'] = other
+        result['differing_blocks'] = len(differences)
+        if differences and not all_turns:
+            differences = [d for d in differences if d['turn'] == differences[0]['turn']]
+
+        def hexed(values):
+            return [None if v is None else f'{v:08x}' for v in values]
+        result['differences'] = [{
+            'turn': d['turn'], 'category': code_name(d['category']) or str(d['category']),
+            'index': d['index'], 'checksums': hexed(d['checksums']),
+            'first_at': '/'.join(f'{code_name(i) or i}[{n}]' for i, n in d['path']),
+            'values': hexed(d['values']) if d['path'] else []} for d in differences]
+    return limited(result, max_chars)
+
+
+def save_info(roots, path):
+    """A saved game (.w3z) summarized as `wc3files save-info` does (#460):
+    map, game name, host, version and build, and the game caches it names.
+    The password is never given, only whether there is one."""
+    from wc3files.w3z import SaveGameFile
+    path = roots.resolve(path)
+    if not path.lower().endswith('.w3z'):
+        raise ValueError(f'{path} is not a .w3z saved game')
+    if not os.path.isfile(path):
+        raise ValueError(f'{path} does not exist')
+    return plain(dict({'path': path}, **SaveGameFile().read(path).info()))
