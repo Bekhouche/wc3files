@@ -262,6 +262,36 @@ class TestTools(ToolTestCase):
         with self.assertRaises(ValueError):
             T.map_description(self.roots, 'sample.w3u')
 
+    def test_placed_code(self):
+        # The sample units (two random ones), doodads and region in a map (#469).
+        archive = W3xFile()
+        archive.read(sample_path('sample.w3x'))
+        members = dict(archive.files)
+        for name, sample in (('war3mapUnits.doo', 'sample.doo'),
+                             ('war3map.doo', 'sample_doodads_v8_11.doo'),
+                             ('war3map.w3r', 'sample.w3r')):
+            with open(sample_path(sample), 'rb') as handle:
+                members[name] = handle.read()
+        path = os.path.join(self.root, 'placed.w3x')
+        archive.build_from_files(members, path)
+        self.addCleanup(os.remove, path)
+        result = T.placed_code(self.roots, 'placed.w3x')
+        self.assertEqual((result['units'], result['destructables'], result['regions']),
+                         (0, 54, 1))
+        self.assertEqual(result['not_created'], {'random units and items': 2})
+        self.assertIn("call BlzCreateDestructableWithSkin('YTpc', -192.0, 2368.0, 270.000, "
+                      "1.000, 0, 'YTpc')", result['code'])
+        lua = T.placed_code(self.roots, 'placed.w3x', 'lua', ['regions'], 'Build')
+        self.assertTrue(lua['code'].startswith('function Build()'))
+        self.assertEqual((lua['destructables'], lua['regions']), (0, 1))
+        classic = T.placed_code(self.roots, 'placed.w3x', parts=['destructables'], classic=True)
+        self.assertIn("call CreateDestructable('YTpc'", classic['code'])
+        for bad in ({'language': 'python'}, {'parts': ['terrain']}, {'function': 'Build me'}):
+            with self.assertRaises(ValueError):
+                T.placed_code(self.roots, 'placed.w3x', **bad)
+        with self.assertRaises(ValueError):
+            T.placed_code(self.roots, 'sample.w3u')
+
     def test_check_script(self):
         for path in (self.map, 'sample.j'):
             with self.subTest(path=path):

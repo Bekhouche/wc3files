@@ -317,6 +317,69 @@ _LOCALS = ('    local unit u', '    local destructable d', '    local real life'
 _STARTS = ('set u = ', 'set d = ', 'set gg_rct_', 'call BlzCreate', 'call Create')
 
 
+PARTS = ('units', 'destructables', 'regions')
+
+
+def custom_bases(files, names):
+    """{custom id: base id} from the object data files `names` of a map's
+    {name: bytes} members."""
+    import os
+    import tempfile
+    from wc3files.w3o import ObjectFile
+    from wc3files.w3x.modes import _find
+    out = {}
+    for name in names:
+        key = _find(files, name)
+        if key is None:
+            continue
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, name)
+            with open(path, 'wb') as handle:
+                handle.write(files[key])
+            objects = ObjectFile()
+            try:
+                objects.read(path)
+            except Exception:
+                continue
+            for kind in (objects.get_data() or {}).values():
+                for custom, entry in ((kind or {}).get('custom') or {}).items():
+                    if entry.get('ID'):
+                        out[custom] = entry['ID']
+    return out
+
+
+def map_placed_code(files, parts=PARTS, language='jass', function='CreatePlacedObjects',
+                    skins=True):
+    """placed_code() on a map's {name: bytes} members: its placed units and
+    items, destructables and regions, those of `parts`."""
+    from wc3files.doo import MapDoodadsFile, MapUnitsFile
+    from wc3files.w3r import RegionFile
+    from wc3files.w3x.modes import _find
+    parts = set(parts)
+    unknown = parts - set(PARTS)
+    if unknown:
+        raise ValueError(f"unknown parts {sorted(unknown)}: {', '.join(PARTS)}")
+    units, doodads, regions = [], [], []
+    key = _find(files, 'war3mapUnits.doo')
+    if 'units' in parts and key is not None:
+        reader = MapUnitsFile()
+        reader.read(files[key])
+        units = reader.get_data()['units']
+    key = _find(files, 'war3map.doo')
+    if 'destructables' in parts and key is not None:
+        reader = MapDoodadsFile()
+        reader.read(files[key])
+        doodads = reader.get_data()['doodads']
+    key = _find(files, 'war3map.w3r')
+    if 'regions' in parts and key is not None:
+        reader = RegionFile()
+        reader.read(files[key])
+        regions = list(reader.get_data().values())
+    bases = custom_bases(files, ('war3map.w3u', 'war3map.w3t', 'war3map.w3b'))
+    return placed_code(units, doodads, regions, language=language, function=function,
+                       skins=skins, custom_bases=bases)
+
+
 def _split(lines, function, chunk):
     """JASS: the body cut into functions of at most about `chunk`
     statements, which the named function runs one after another with

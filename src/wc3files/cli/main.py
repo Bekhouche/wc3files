@@ -1319,28 +1319,8 @@ def _cmd_shadow_compute(args):
 
 def _custom_bases(files, names):
     """{custom id: base id} from the map's object data files `names`."""
-    import tempfile as _tempfile
-    from wc3files.w3o import ObjectFile
-    from wc3files.w3x.modes import _find
-    out = {}
-    for name in names:
-        key = _find(files, name)
-        if key is None:
-            continue
-        with _tempfile.TemporaryDirectory() as tmp:
-            path = os.path.join(tmp, name)
-            with open(path, 'wb') as handle:
-                handle.write(files[key])
-            objects = ObjectFile()
-            try:
-                objects.read(path)
-            except Exception:
-                continue
-            for kind in (objects.get_data() or {}).values():
-                for custom, entry in ((kind or {}).get('custom') or {}).items():
-                    if entry.get('ID'):
-                        out[custom] = entry['ID']
-    return out
+    from wc3files.w3x.placed_code import custom_bases
+    return custom_bases(files, names)
 
 
 def _cmd_minimap(args):
@@ -1484,37 +1464,12 @@ def _cmd_loading_screen(args):
 
 def _cmd_placed_code(args):
     """A map's placed objects as JASS or Lua (#251)."""
-    from wc3files.doo import MapDoodadsFile, MapUnitsFile
-    from wc3files.w3r import RegionFile
-    from wc3files.w3x.modes import archive_files, _find
-    from wc3files.w3x.placed_code import placed_code
+    from wc3files.w3x.modes import archive_files
+    from wc3files.w3x.placed_code import PARTS, map_placed_code
     files = archive_files(_open_map(args.input, args.deep))
-    parts = set(args.parts.split(',')) if args.parts else \
-        {'units', 'destructables', 'regions'}
-    unknown = parts - {'units', 'destructables', 'regions'}
-    if unknown:
-        raise ValueError(f'unknown parts {sorted(unknown)}: units, destructables, regions')
-    units, doodads, regions = [], [], []
-    key = _find(files, 'war3mapUnits.doo')
-    if 'units' in parts and key is not None:
-        reader = MapUnitsFile()
-        reader.read(files[key])
-        units = reader.get_data()['units']
-    key = _find(files, 'war3map.doo')
-    if 'destructables' in parts and key is not None:
-        reader = MapDoodadsFile()
-        reader.read(files[key])
-        doodads = reader.get_data()['doodads']
-    key = _find(files, 'war3map.w3r')
-    if 'regions' in parts and key is not None:
-        reader = RegionFile()
-        reader.read(files[key])
-        regions = list(reader.get_data().values())
-    bases = _custom_bases(files, ('war3map.w3u', 'war3map.w3t', 'war3map.w3b'))
-    code, report = placed_code(units, doodads, regions,
-                               language='lua' if args.lua else 'jass',
-                               function=args.function, skins=not args.classic,
-                               custom_bases=bases)
+    parts = args.parts.split(',') if args.parts else PARTS
+    code, report = map_placed_code(files, parts, language='lua' if args.lua else 'jass',
+                                   function=args.function, skins=not args.classic)
     _write_or_print(code, args.output)
     print(f"{report['units']} units, {report['items']} items, "
           f"{report['destructables']} destructables, {report['regions']} regions",
