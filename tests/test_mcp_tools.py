@@ -206,6 +206,33 @@ class TestTools(ToolTestCase):
         with self.assertRaisesRegex(ValueError, 'Lua'):
             T.script_to_triggers(self.roots, lua_map)
 
+    def test_check_strings(self):
+        # Made-up object data with a missing string, two references that do
+        # not resolve and two tooltips that name another object (#467).
+        from test_map_strings import _files as string_files
+        archive = W3xFile()
+        archive.read(sample_path('sample.w3x'))
+        path = os.path.join(self.root, 'strings.w3x')
+        archive.build_from_files(dict(archive.files, **string_files()), path)
+        self.addCleanup(os.remove, path)
+        result = T.check_strings(self.roots, 'strings.w3x')
+        self.assertEqual((result['issues'], result['notes'], result['shown']), (3, 2, 5))
+        missing, = [f for f in result['findings'] if f['kind'] == 'missing string']
+        self.assertEqual((missing['id'], missing['field'], missing['message']),
+                         ('h001', 'Ubertip', 'TRIGSTR_009 is not in war3map.wts'))
+        notes = T.check_strings(self.roots, 'strings.w3x', severity='note')
+        self.assertEqual(sorted(f['id'] for f in notes['findings']), ['A001', 'h000'])
+        self.assertEqual(notes['issues'], 3)
+        unresolved = T.check_strings(self.roots, 'strings.w3x', kind='unresolved reference',
+                                     limit=1)
+        self.assertEqual((unresolved['shown'], unresolved['findings'][0]['id']), (1, 'A000'))
+        self.assertEqual(T.check_strings(self.roots, self.map)['findings'], [])
+        for bad in ({'severity': 'error'}, {'kind': 'typo'}, {'limit': 0}):
+            with self.assertRaises(ValueError):
+                T.check_strings(self.roots, 'strings.w3x', **bad)
+        with self.assertRaises(ValueError):
+            T.check_strings(self.roots, 'sample.w3u')
+
     def test_check_script(self):
         for path in (self.map, 'sample.j'):
             with self.subTest(path=path):

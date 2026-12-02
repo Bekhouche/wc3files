@@ -265,6 +265,38 @@ class MapTranslationResult(TypedDict):
         'script/Trig_Intro_Actions/1 (first string of that function).'))]
 
 
+StringSeverity = Literal['', 'issue', 'note']
+StringKind = Literal['', 'missing string', 'unresolved reference', "other object's name"]
+
+
+class StringFinding(TypedDict):
+    severity: Annotated[str, Field(description=(
+        'issue: the game shows it wrong; note: worth a look, usually a copied object '
+        'whose tooltip was not changed.'))]
+    kind: Annotated[str, Field(description=(
+        "missing string: a TRIGSTR_ reference with no entry in war3map.wts, shown as is; "
+        "unresolved reference: a <A000,DataA1> whose object or field is not found, "
+        "shown as nothing; other object's name: the tooltip names another object of "
+        "the map."))]
+    file: Annotated[str, Field(description='The object file, such as war3map.w3a.')]
+    type: Annotated[str, Field(description='The object type, such as w3a.')]
+    id: Annotated[str, Field(description='The object, such as A000.')]
+    field: Annotated[str, Field(description='The field, such as Ubertip.')]
+    level: Annotated[int | None, Field(description='The level, for a field with levels.')]
+    string_id: Annotated[int | None, Field(description=(
+        'The id in war3map.wts when the text is there, null when it is in the object data.'))]
+    message: str
+
+
+class CheckStringsResult(TypedDict):
+    path: str
+    issues: Annotated[int, Field(description='Every finding with severity issue.')]
+    notes: Annotated[int, Field(description='Every finding with severity note.')]
+    findings: Annotated[list[StringFinding], Field(description=(
+        'The findings of the severity and kind asked for, at most limit.'))]
+    shown: Annotated[int, Field(description='How many findings are listed.')]
+
+
 ComparePart = Literal['all', 'members', 'objects', 'strings']
 ImageKind = Literal['minimap', 'preview']
 

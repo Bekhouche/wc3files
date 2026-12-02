@@ -18,7 +18,7 @@ try:
 except ImportError:  # pragma: no cover
     Client = None
 
-TOOLS = ['check_script', 'compare_maps', 'compile_script', 'desync_info', 'game_file',
+TOOLS = ['check_script', 'check_strings', 'compare_maps', 'compile_script', 'desync_info', 'game_file',
          'game_files',
          'game_image', 'list_files', 'list_members', 'map_image', 'map_info',
          'map_overview', 'map_records', 'map_translation', 'missing_files', 'model_info', 'model_text',
@@ -58,6 +58,10 @@ class TestMcpServer(unittest.TestCase):
         with open(sample_path('sample.w3e'), 'rb') as handle:
             files['war3map.w3e'] = handle.read()
         archive.build_from_files(files, os.path.join(cls.root, 'terrain.w3x'))
+        # Object data with strings the game shows wrong (#467).
+        from test_map_strings import _files as string_files
+        archive.build_from_files(dict(archive.files, **string_files()),
+                                 os.path.join(cls.root, 'strings.w3x'))
         # A made-up desync folder of two players and a made-up save (#460).
         from test_desync import TestFolder, record
         from test_w3z import payload, save
@@ -126,6 +130,7 @@ class TestMcpServer(unittest.TestCase):
             ('desync_info', {'path': 'desync-one', 'other': 'desync-two'},
              lambda: T.desync_info(roots, 'desync-one', 'desync-two')),
             ('save_info', {'path': 'game.w3z'}, lambda: T.save_info(roots, 'game.w3z')),
+            ('check_strings', {'path': 'strings.w3x'}, lambda: T.check_strings(roots, 'strings.w3x')),
             ('script_to_triggers', {'path': 'sample.w3x'},
              lambda: T.script_to_triggers(roots, 'sample.w3x')),
             ('compile_script', {'path': 'sample.j'}, lambda: T.compile_script(roots, path='sample.j')),
