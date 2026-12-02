@@ -233,6 +233,35 @@ class TestTools(ToolTestCase):
         with self.assertRaises(ValueError):
             T.check_strings(self.roots, 'sample.w3u')
 
+    def test_map_description(self):
+        # A made-up melee map: two start locations, a gold mine at each and
+        # one expansion, and its name as a string with a color code (#468).
+        from test_map_description import _files as description_files
+        archive = W3xFile()
+        archive.read(sample_path('sample.w3x'))
+        path = os.path.join(self.root, 'melee.w3x')
+        archive.build_from_files(dict(archive.files, **description_files()), path)
+        self.addCleanup(os.remove, path)
+        result = T.map_description(self.roots, 'melee.w3x')
+        summary = result['summary']
+        self.assertEqual((summary['name'], summary['author'], summary['melee']),
+                         ('Twin |cffffcc00Rivers|r', 'Someone', True))
+        self.assertEqual(sorted(m['main'] for m in summary['gold_mines']), [False, True, True])
+        self.assertIn('[B]Twin [COLOR=#ffcc00]Rivers[/COLOR][/B]', result['text'])
+        self.assertIn('Gold mines: 3 (2 at start locations, 1 expansion)', result['text'])
+        markdown = T.map_description(self.roots, 'melee.w3x', format='markdown')
+        self.assertTrue(markdown['text'].startswith('# Twin Rivers\n'))
+        filled = T.map_description(self.roots, 'melee.w3x', format='markdown',
+                                   template='$name by $author, $size')
+        self.assertEqual(filled['text'], 'Twin Rivers by Someone, 64x64 (playable)\n')
+        plain = T.map_description(self.roots, self.map)
+        self.assertEqual((plain['summary']['melee'], plain['summary']['size']),
+                         (False, [64, 64]))
+        with self.assertRaises(ValueError):
+            T.map_description(self.roots, 'melee.w3x', format='html')
+        with self.assertRaises(ValueError):
+            T.map_description(self.roots, 'sample.w3u')
+
     def test_check_script(self):
         for path in (self.map, 'sample.j'):
             with self.subTest(path=path):

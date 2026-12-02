@@ -25,7 +25,7 @@ INSTRUCTIONS = (
     'the installed game; replay_actions lists what players did; '
     'missing_files finds missing textures and unused imports; map_translation '
     'lists the strings to translate, and check_strings the ones the game shows '
-    'wrong; '
+    'wrong; map_description writes the page of a map; '
     'compile_script compiles and checks vJass, Zinc, '
     'cJass and Luck code, and run_script runs a map script without the game; '
     'read_member gives any member as data. Every tool '
@@ -390,6 +390,24 @@ def build_server(folders, allow_write=False, game=None):
         the map (usually a copied object whose tooltip was not changed). Use
         it after editing object data or translating a map."""
         return _tools.check_strings(roots, path, severity, kind, limit, max_chars)
+
+    @tool('Write a description of a map')
+    def map_description(
+            path: MapPath,
+            format: Annotated[R.DescriptionFormat, Field(description=(
+                "bbcode, as the Hive Workshop's editor takes it, or markdown."))] = 'bbcode',
+            template: Annotated[str, Field(description=(
+                'A string.Template to fill instead of the default one, with $name, '
+                '$author, $description, $players_recommended, $player_count, $players, '
+                '$forces, $size, $tileset, $melee and $editor_version; empty for the '
+                'default.'))] = '',
+            max_chars: MaxChars = _tools.DEFAULT_MAX_CHARS) -> R.MapDescriptionResult:
+        """Write a description of a map from its own data, as wc3files
+        map-description does: name, author, description, players and
+        forces, playable size and tileset, and for a melee map its start
+        locations and gold mines. Use it to write a map's page or post; the
+        summary gives the same data to write it in other words."""
+        return _tools.map_description(roots, path, format, template, max_chars)
 
     @tool('Compare two versions of a map')
     def compare_maps(

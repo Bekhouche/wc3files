@@ -13,6 +13,7 @@ section to the new version and its date.
 ### Added
 
 - MCP tool `check_strings`: the strings of a map the game shows wrong, as `map-strings --check` finds them: missing `TRIGSTR_` strings, references to objects or fields that do not exist, and tooltips that name another object, with counts and filters by severity and kind (#467).
+- MCP tool `map_description`: a description of a map from its own data, as `map-description` writes it, in BBCode or Markdown or filled into a template, with the summary it is written from (#468).
 
 ## [0.19.0] - 2026-12-02
 
