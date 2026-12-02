@@ -25,7 +25,7 @@ INSTRUCTIONS = (
     'the installed game; replay_actions lists what players did; '
     'missing_files finds missing textures and unused imports; map_translation '
     'lists the strings to translate, and check_strings the ones the game shows '
-    'wrong; map_description writes the page of a map; '
+    'wrong; map_description writes the page of a map; placed_code writes placed objects as code; '
     'compile_script compiles and checks vJass, Zinc, '
     'cJass and Luck code, and run_script runs a map script without the game; '
     'read_member gives any member as data. Every tool '
@@ -408,6 +408,30 @@ def build_server(folders, allow_write=False, game=None):
         locations and gold mines. Use it to write a map's page or post; the
         summary gives the same data to write it in other words."""
         return _tools.map_description(roots, path, format, template, max_chars)
+
+    @tool('Write placed objects as code')
+    def placed_code(
+            path: MapPath,
+            language: Annotated[R.PlacedLanguage, Field(description=(
+                'jass or lua.'))] = 'jass',
+            parts: Annotated[list[R.PlacedPart] | None, Field(description=(
+                'Some of units (with their items), destructables and regions; empty for '
+                'all three.'))] = None,
+            function: Annotated[str, Field(description=(
+                "The function's name, default CreatePlacedObjects."))] = 'CreatePlacedObjects',
+            classic: Annotated[bool, Field(description=(
+                'Use CreateUnit, CreateItem and CreateDestructable rather than the natives '
+                'with skins, for patches before 1.32.'))] = False,
+            max_chars: MaxChars = _tools.DEFAULT_MAX_CHARS) -> R.PlacedCodeResult:
+        """Write the units, items, destructables and regions placed on a map
+        as a JASS or Lua function that creates them at run time, with the
+        statements the World Editor writes for them, as wc3files placed-code
+        does. Doodads, start locations, random units and item drop tables
+        are not created and are counted in not_created; terrain cannot be,
+        since no native sets a height, a cliff or water. Use it to move a
+        layout into a script, for example to build one of several layouts
+        in one map."""
+        return _tools.placed_code(roots, path, language, parts, function, classic, max_chars)
 
     @tool('Compare two versions of a map')
     def compare_maps(

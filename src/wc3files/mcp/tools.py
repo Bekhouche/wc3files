@@ -900,6 +900,32 @@ def map_description(roots, path, format='bbcode', template='', max_chars=DEFAULT
                     'text': render(summary, format, template or None)}, max_chars)
 
 
+def placed_code(roots, path, language='jass', parts=None, function='CreatePlacedObjects',
+                classic=False, max_chars=DEFAULT_MAX_CHARS):
+    """A map's placed units and items, destructables and regions as a JASS
+    or Lua function that creates them at run time, as `wc3files
+    placed-code` writes it (#469): {path, language, code, units, items,
+    destructables, regions, not_created}. `parts` keeps some of units,
+    destructables and regions; `classic` uses the natives without skins."""
+    import re
+    from wc3files.w3x.placed_code import PARTS, map_placed_code
+    if language not in ('jass', 'lua'):
+        raise ValueError(f"language is jass or lua, not {language!r}")
+    if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', function or ''):
+        raise ValueError(f'{function!r} is not a function name')
+    path = roots.resolve(path)
+    if not _is_map(path):
+        raise ValueError(f'{path} is not a .w3x or .w3m map')
+    files = {name: bytes(data) for name, data in read_map(path).files.items()
+             if data is not None}
+    code, report = map_placed_code(files, parts or PARTS, language, function,
+                                   skins=not classic)
+    return limited({'path': path, 'language': language, 'code': code,
+                    'units': report['units'], 'items': report['items'],
+                    'destructables': report['destructables'], 'regions': report['regions'],
+                    'not_created': report['not created']}, max_chars)
+
+
 ACTIONS_LIMIT = 200
 
 

@@ -23,7 +23,7 @@ TOOLS = ['check_script', 'check_strings', 'compare_maps', 'compile_script', 'des
          'game_image', 'list_files', 'list_members', 'map_description', 'map_image', 'map_info',
          'map_overview', 'map_records', 'map_translation', 'missing_files', 'model_info', 'model_text',
          'object_data',
-         'placed_objects', 'read_member', 'replay_actions', 'replay_info', 'run_script',
+         'placed_code', 'placed_objects', 'read_member', 'replay_actions', 'replay_info', 'run_script',
          'save_info', 'script_to_triggers', 'trigger_text']
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Tools that return an image, which has no output schema.
@@ -133,6 +133,8 @@ class TestMcpServer(unittest.TestCase):
             ('check_strings', {'path': 'strings.w3x'}, lambda: T.check_strings(roots, 'strings.w3x')),
             ('map_description', {'path': 'sample.w3x', 'format': 'markdown'},
              lambda: T.map_description(roots, 'sample.w3x', 'markdown')),
+            ('placed_code', {'path': 'sample.w3x', 'language': 'lua', 'parts': ['regions']},
+             lambda: T.placed_code(roots, 'sample.w3x', 'lua', ['regions'])),
             ('script_to_triggers', {'path': 'sample.w3x'},
              lambda: T.script_to_triggers(roots, 'sample.w3x')),
             ('compile_script', {'path': 'sample.j'}, lambda: T.compile_script(roots, path='sample.j')),

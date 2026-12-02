@@ -341,6 +341,25 @@ class MapDescriptionResult(TypedDict):
     text: Annotated[str, Field(description='The description, ready to paste.')]
 
 
+PlacedPart = Literal['units', 'destructables', 'regions']
+PlacedLanguage = Literal['jass', 'lua']
+
+
+class PlacedCodeResult(TypedDict):
+    path: str
+    language: str
+    code: Annotated[str, Field(description=(
+        'The function, with the globals of its regions; JASS over 2,000 statements is '
+        'split into functions the named one runs with ExecuteFunc.'))]
+    units: Annotated[int, Field(description='Units created.')]
+    items: Annotated[int, Field(description='Items created, on the ground or held.')]
+    destructables: Annotated[int, Field(description='Destructables created.')]
+    regions: Annotated[int, Field(description='Regions created.')]
+    not_created: Annotated[dict[str, int], Field(description=(
+        'What was left out and how many: doodads, start locations, random units and '
+        'items, item drop tables.'))]
+
+
 class CheckStringsResult(TypedDict):
     path: str
     issues: Annotated[int, Field(description='Every finding with severity issue.')]
