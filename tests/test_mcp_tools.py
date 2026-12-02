@@ -13,6 +13,22 @@ from wc3files.mpq.data import MpqProtectionLevel
 from wc3files.w3x.w3x_file import ProtectedMapError, W3xFile
 
 
+RECOVERED_J = """globals
+    integer udg_counter = 0
+    trigger gg_trg_Mixed = null
+endglobals
+function Trig_Mixed_Actions takes nothing returns nothing
+    call AddHeroXPSwapped( 1000, GetTriggerUnit(), false )
+    call SomeHandWrittenHelper( 5 )
+endfunction
+function InitTrig_Mixed takes nothing returns nothing
+    set gg_trg_Mixed = CreateTrigger(  )
+    call TriggerRegisterTimerEventPeriodic( gg_trg_Mixed, 2.00 )
+    call TriggerAddAction( gg_trg_Mixed, function Trig_Mixed_Actions )
+endfunction
+"""
+
+
 class ToolTestCase(unittest.TestCase):
 
     @classmethod
@@ -113,6 +129,38 @@ class TestTools(ToolTestCase):
         self.assertEqual(T.trigger_text(self.roots, self.map, names_only=True)['names'],
                          ['Sample Trigger'])
         self.assertEqual(T.trigger_text(self.roots, self.map, name='none such')['triggers'], [])
+
+    def test_script_to_triggers(self):
+        # GUI triggers recovered from a script (#459): a GUI action, one the
+        # editor does not know (kept as custom script), and a GUI variable.
+        script = os.path.join(self.root, 'recovered.j')
+        with open(script, 'w', newline='') as handle:
+            handle.write(RECOVERED_J)
+        result = T.script_to_triggers(self.roots, 'recovered.j')
+        self.assertEqual(result['variables'], ['counter'])
+        self.assertEqual((result['coverage']['recovered'], result['coverage']['total']), (2, 3))
+        trigger, = result['triggers']
+        self.assertEqual((trigger['name'], trigger['recovered'], trigger['total']),
+                         ('Mixed', 2, 3))
+        self.assertIn('        Every 2.00 seconds of game time', trigger['lines'])
+        self.assertEqual(trigger['not_recovered'], ['call SomeHandWrittenHelper(5)'])
+        self.assertEqual(T.script_to_triggers(self.roots, 'recovered.j', names_only=True)['names'],
+                         ['Mixed'])
+        self.assertEqual(T.script_to_triggers(self.roots, 'recovered.j', name='none')['triggers'],
+                         [])
+        self.assertEqual(os.path.realpath(T.script_to_triggers(self.roots, self.map)['path']),
+                         os.path.realpath(self.map))
+        with self.assertRaises(ValueError):
+            T.script_to_triggers(self.roots, 'sample.w3u')
+
+    def test_script_to_triggers_refuses_a_lua_map(self):
+        from wc3files.w3x.modes import _read_files, _write_map
+        files = _read_files(self.map)
+        files['war3map.lua'] = files.pop('war3map.j')
+        lua_map = os.path.join(self.root, 'lua.w3x')
+        _write_map(files, lua_map)
+        with self.assertRaisesRegex(ValueError, 'Lua'):
+            T.script_to_triggers(self.roots, lua_map)
 
     def test_check_script(self):
         for path in (self.map, 'sample.j'):

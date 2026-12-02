@@ -309,6 +309,62 @@ def trigger_text(roots, path, name='', names_only=False, max_chars=DEFAULT_MAX_C
         max_chars)
 
 
+def _custom_lines(functions):
+    """The source of every custom script entry in `functions` and their
+    children: what script_to_triggers could not recover as GUI."""
+    out = []
+    for function in functions or ():
+        if function.get('custom'):
+            parameters = function.get('parameters') or [{}]
+            out.append(str(parameters[0].get('value', '')))
+        out.extend(_custom_lines(function.get('children')))
+    return out
+
+
+def script_to_triggers(roots, path, name='', names_only=False, max_chars=DEFAULT_MAX_CHARS):
+    """GUI triggers recovered from a map's war3map.j (#459), as
+    `wc3files script-to-triggers` gives them, rendered as the World Editor
+    shows them, with each trigger's coverage and the script lines it kept
+    as custom script."""
+    from wc3files.wtg.from_script import object_ids_from_files, reconstruct_from_jass
+    from wc3files.wtg.trigger_text import TriggerText, describe_trigger
+    path = roots.resolve(path)
+    jass = tuple(s for s in SCRIPTS if s.endswith('.j'))
+    lua = tuple(s for s in SCRIPTS if s.endswith('.lua'))
+    object_ids = None
+    if _is_map(path):
+        found = _members(path, SCRIPTS + ('war3map.w3u', 'war3map.w3q'))
+        _name, data = _first(found, jass)
+        if data is None:
+            if _first(found, lua)[1] is not None:
+                raise ValueError(f'{path} has a Lua script; triggers are recovered from '
+                                 f'JASS only')
+            raise ValueError(f'{path} has no war3map.j')
+        object_ids = object_ids_from_files({n: d for n, d in found.values()})
+    elif path.lower().endswith('.j'):
+        with open(path, 'rb') as handle:
+            data = handle.read()
+    else:
+        raise ValueError(f'{path} is not a map or a .j script')
+    result = reconstruct_from_jass(data.decode('utf-8', errors='replace'),
+                                   object_ids=object_ids)
+    triggers = result['triggers']
+    if name:
+        triggers = [t for t in triggers if name.lower() in (t.get('name') or '').lower()]
+    summary = {'path': path, 'coverage': result['coverage'],
+               'variables': [v['name'] for v in result['variables']]}
+    if names_only:
+        summary['names'] = [t['name'] for t in triggers]
+        return limited(summary, max_chars)
+    text = TriggerText.default()
+    summary['triggers'] = [{
+        'name': t['name'], 'initially_on': t['is_initially_on'],
+        'recovered': t['coverage']['recovered'], 'total': t['coverage']['total'],
+        'lines': describe_trigger(t, text),
+        'not_recovered': _custom_lines(t['functions'])} for t in triggers]
+    return limited(summary, max_chars)
+
+
 def check_script(roots, path, max_chars=DEFAULT_MAX_CHARS):
     """JASS or Lua findings for a map's script or a script file, as
     `wc3files jass --check` reports them."""
