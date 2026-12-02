@@ -711,6 +711,24 @@ def build_server(folders, allow_write=False, game=None):
         apply_translation instead to write one language over the map's own."""
         return _edits.add_locale_tables(roots, path, tables, dry_run, out)
 
+    @tool('Convert a map between Obj and Slk mode', writes=True)
+    def convert_map(
+            path: MapPath,
+            mode: Annotated[R.ConvertMode, Field(description=(
+                'slk: the object data moved into the SLK tables the game reads; obj: the '
+                'tables turned back into war3map.w3u and the other object files.'))],
+            dry_run: Annotated[bool, Field(description=(
+                'Only report what would change; write nothing.'))] = False,
+            out: Out = '') -> R.ConvertMapResult:
+        """Move a whole map between Obj mode, where its object data is in
+        war3map.w3u and the other object files the World Editor writes, and
+        Slk mode, where it is in the SLK tables the game reads, as wc3files
+        slk and wc3files obj do (w3x2lni's modes). An object file is
+        converted only when the tables bring every field back as it was;
+        otherwise it is kept, and files says why. Fields only an object file
+        can hold stay in it. Keep the source to edit in the World Editor."""
+        return _edits.convert_map(roots, path, mode, dry_run, out)
+
     @tool('Optimize a map', writes=True)
     def optimize_map(
             path: MapPath,
