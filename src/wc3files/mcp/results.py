@@ -682,6 +682,16 @@ class EditResult(TypedDict):
     changed_members: Annotated[list[str], Field(description='The map files that were rewritten.')]
 
 
+class AddUiResult(EditResult):
+    trigger: Annotated[str, Field(description='The trigger added or replaced.')]
+    language: Annotated[str, Field(description="The map's script language: jass or lua.")]
+    frames: Annotated[int, Field(description='Frames the trigger creates.')]
+    warnings: Annotated[list[str], Field(description=(
+        'Legal but usually a mistake, such as a point outside the 0.8 x 0.6 screen.'))]
+    left_out: Annotated[list[str], Field(description=(
+        'Properties and blocks of the .fdf that a layout does not carry.'))]
+
+
 class ApplyTranslationResult(EditResult):
     applied: Annotated[int, Field(description='Strings written.')]
     empty: Annotated[int, Field(description='Keys given with an empty text, left as they were.')]

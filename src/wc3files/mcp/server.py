@@ -645,6 +645,32 @@ def build_server(folders, allow_write=False, game=None):
         anything is written."""
         return _edits.apply_translation(roots, path, translations, out)
 
+    @tool('Add UI frames to a map', writes=True)
+    def add_ui(
+            path: MapPath,
+            layout: Annotated[str, Field(description=(
+                'The layout: its JSON, {"frames": [{"name", "type" or "template", "size", '
+                '"points", "text", "texture", "visible", "children"}]}, as docs/ui.md '
+                'describes it, or the text of an .fdf to read one from.'), min_length=1)],
+            trigger_name: Annotated[str, Field(description=(
+                "The trigger's name, default UI. A trigger of that name that wc3files "
+                'made before is replaced; one the map made itself refuses the call.'))] = 'UI',
+            function: Annotated[str, Field(description=(
+                'The function that creates the frames, default CreateUI.'))] = 'CreateUI',
+            toc: Annotated[str, Field(description=(
+                'A .toc in the map that the code loads first, for templates it defines; '
+                'empty for none.'))] = '',
+            out: Out = '') -> R.AddUiResult:
+        """Add in-game UI frames to a map as a custom-text trigger, as
+        wc3files ui-build --map does: the trigger creates them over the frame
+        natives, in the map's script language, on a 0-second timer once the
+        map starts. The layout is checked first (names, types or templates,
+        anchor points, frames placed relative to one created before), and a
+        problem refuses the call before anything is written. The trigger is
+        part of the script the next time the map is saved in the World
+        Editor."""
+        return _edits.add_ui(roots, path, layout, trigger_name, function, toc, out)
+
     @tool('Add locale string tables', writes=True)
     def add_locale_tables(
             path: MapPath,

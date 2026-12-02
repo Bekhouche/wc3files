@@ -234,6 +234,41 @@ class TestMcpServer(unittest.TestCase):
         self.assertIsNone(content['path'])
         self.assertEqual(content['changed'], ['Units\\UnitSkin.txt', 'Units\\UnitWeaponsSkin.txt'])
 
+    def test_add_ui(self):
+        # A layout through the server adds its trigger; a broken one is an
+        # error with the check's message (#471).
+        from test_ui import _reforged_with_root
+        from wc3files import MapTriggersFile, W3xFile
+        from wc3files.mcp import build_server
+        archive = W3xFile()
+        archive.read(os.path.join(self.root, 'sample.w3x'))
+        wtg = MapTriggersFile()
+        wtg.read(archive.files['war3map.wtg'])
+        archive.files['war3map.wtg'] = wtg.import_data(
+            _reforged_with_root(wtg.get_data())).to_bytes()
+        for name in ('ui.w3x', 'ui-out.w3x'):
+            self.addCleanup(lambda p=os.path.join(self.root, name):
+                            os.path.exists(p) and os.remove(p))
+        archive.build_from_files(archive.files, os.path.join(self.root, 'ui.w3x'))
+        with open(sample_path('sample_ui.json'), encoding='utf-8') as handle:
+            layout = handle.read()
+        writable = build_server([self.root], allow_write=True)
+
+        async def go():
+            async with Client(writable) as client:
+                tools = {t.name: t for t in (await client.list_tools()).tools}
+                result = await client.call_tool('add_ui', {
+                    'path': 'ui.w3x', 'layout': layout, 'out': 'ui-out.w3x'})
+                broken = await client.call_tool('add_ui', {
+                    'path': 'ui.w3x', 'layout': '{"frames": [{"name": "Panel"}]}'})
+                return tools, result, broken
+        tools, result, broken = _run(go())
+        self.assertTrue(tools['add_ui'].annotations.destructive_hint)
+        self.assertFalse(result.is_error, result.content)
+        self.assertEqual(result.structured_content['frames'], 4)
+        self.assertTrue(broken.is_error)
+        self.assertIn('needs a type', broken.content[0].text)
+
     def test_add_locale_tables(self):
         # A dry run through the server reports the table of each locale (#470).
         from test_translation import NEW

@@ -1,6 +1,7 @@
 """The MCP edit tools (#272) as plain functions: what they write, what they
 leave alone, and what they refuse. No mcp package needed."""
 import hashlib
+import json
 import os
 import shutil
 import tempfile
@@ -527,6 +528,59 @@ class TestApplyTranslation(EditTestCase):
         with self.assertRaises(ValueError):
             E.apply_translation(self.roots, 'strings.w3x', {})
         self.assertFalse(os.path.exists(os.path.join(self.root, 'strings.edited.w3x')))
+
+
+class TestAddUi(EditTestCase):
+    """add_ui (#471), with the sample layout of test_ui."""
+
+    def setUp(self):
+        super().setUp()
+        from test_ui import _reforged_with_root
+        from wc3files import MapTriggersFile, W3xFile
+        archive = W3xFile()
+        archive.read(self.map)
+        wtg = MapTriggersFile()
+        wtg.read(archive.files['war3map.wtg'])
+        archive.files['war3map.wtg'] = wtg.import_data(
+            _reforged_with_root(wtg.get_data())).to_bytes()
+        archive.build_from_files(archive.files, os.path.join(self.root, 'ui.w3x'))
+        with open(sample_path('sample_ui.json'), encoding='utf-8') as handle:
+            self.layout = handle.read()
+
+    def test_json_and_fdf(self):
+        from wc3files import MapCustomTextTriggersFile
+        result = E.add_ui(self.roots, 'ui.w3x', self.layout, out='with-ui.w3x')
+        self.assertEqual((result['trigger'], result['language'], result['frames']),
+                         ('UI', 'jass', 4))
+        self.assertEqual(result['warnings'], [])
+        self.assertEqual(result['changed_members'], ['war3map.wct', 'war3map.wtg'])
+        texts = MapCustomTextTriggersFile()
+        texts.read(E._read_files(os.path.join(self.root, 'with-ui.w3x'))['war3map.wct'])
+        self.assertIn('function CreateUI takes nothing', texts.get_data()['triggers'][-1])
+        # the same trigger again is replaced, not added twice
+        again = E.add_ui(self.roots, 'with-ui.w3x', self.layout, out='again.w3x')
+        texts.read(E._read_files(os.path.join(self.root, 'again.w3x'))['war3map.wct'])
+        self.assertEqual(sum('InitTrig_UI' in t for t in texts.get_data()['triggers']), 1)
+        self.assertEqual(again['frames'], 4)
+        with open(sample_path('ResourceBar.fdf'), encoding='utf-8-sig') as handle:
+            fdf = E.add_ui(self.roots, 'ui.w3x', handle.read(), trigger_name='Bar',
+                           function='CreateBar', out='bar.w3x')
+        self.assertEqual(fdf['trigger'], 'Bar')
+        self.assertGreater(fdf['frames'], 0)
+
+    def test_a_problem_writes_nothing(self):
+        broken = json.dumps({'frames': [{'name': 'Panel'}]})          # no type, no template
+        with self.assertRaises(ValueError) as caught:
+            E.add_ui(self.roots, 'ui.w3x', broken)
+        self.assertIn('needs a type', str(caught.exception))
+        for layout, options in (('', {}), (self.layout, {'function': 'Create UI'}),
+                                (self.layout, {'trigger_name': ' '})):
+            with self.assertRaises(ValueError):
+                E.add_ui(self.roots, 'ui.w3x', layout, **options)
+        # a one-line text is read as .fdf text, never as a path to a file
+        with self.assertRaises(ValueError):
+            E.add_ui(self.roots, 'ui.w3x', sample_path('ResourceBar.fdf'))
+        self.assertFalse(os.path.exists(os.path.join(self.root, 'ui.edited.w3x')))
 
 
 class TestOptimizeMap(EditTestCase):

@@ -15,8 +15,8 @@ produces for map makers - code to paste into a trigger - as a library.
 from .code import init_trigger, to_jass, to_lua
 from .fdf import from_fdf, to_fdf, to_toc
 from .frames import POINTS, SCREEN_HEIGHT, SCREEN_WIDTH, Frame, Layout, Point, UiError
-from .triggers import add_ui_trigger
+from .triggers import add_ui_to_map, add_ui_trigger
 
 __all__ = ['Frame', 'Layout', 'Point', 'UiError', 'POINTS', 'SCREEN_WIDTH', 'SCREEN_HEIGHT',
            'to_jass', 'to_lua', 'init_trigger', 'to_fdf', 'to_toc', 'from_fdf',
-           'add_ui_trigger']
+           'add_ui_trigger', 'add_ui_to_map']
