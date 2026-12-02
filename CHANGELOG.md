@@ -10,6 +10,8 @@ section to the new version and its date.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-02
+
 ### Added
 
 - MCP tool `repair_map` (with `--allow-write`): the repair passes of `map-repair` on a map, today `unit_skins`, with a dry run and a report of what each pass changed (#456).
@@ -406,7 +408,8 @@ with the game's own field schema, GUI and custom text triggers, JASS and Lua
 scripts, MDL/MDX models, BLP/DDS/TGA/BMP/TIFF/PNG images, replays, UI and
 effect files, and the CASC storage of an installed game.
 
-[Unreleased]: https://github.com/Bekhouche/wc3files/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/Bekhouche/wc3files/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/Bekhouche/wc3files/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Bekhouche/wc3files/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Bekhouche/wc3files/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Bekhouche/wc3files/compare/v0.15.0...v0.16.0
