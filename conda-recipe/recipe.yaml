@@ -1,5 +1,5 @@
 context:
-  version: "0.18.0"
+  version: "0.19.0"
   # Set here rather than left to conda-forge's default: the package needs
   # Python 3.10 (#178).
   python_min: "3.10"
@@ -13,7 +13,7 @@ source:
   # Checked against the sha256 PyPI reports for this sdist. If the sdist is
   # ever rebuilt, recompute it:
   #     curl -L <url> | openssl dgst -sha256
-  sha256: 2c3100d4962f59801d20440f8f1947abe7a97f634404f2131ffeacfc16b977a1
+  sha256: 6ce31a9f3d9c86bc83efa6e0de2812fc60c0bff3537fd03ff4b6e4818fd7eee2
 
 build:
   noarch: python
