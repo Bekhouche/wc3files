@@ -17,6 +17,7 @@ section to the new version and its date.
 - MCP tool `placed_code`: a map's placed units, items, destructables and regions as a JASS or Lua function that creates them, as `placed-code` writes it, with what is left out counted (#469).
 - MCP tool `add_locale_tables` (with `--allow-write`): a string table for each locale written into a map from the translations given by key, as `map-translate locales` writes them, with a report per locale and a dry run (#470).
 - MCP tool `add_ui` (with `--allow-write`): the frames of a UI layout, as JSON or `.fdf` text, checked and added to a map as a custom-text trigger, as `ui-build --map` does (#471).
+- MCP tool `update_minimap` (with `--allow-write`): a map's minimap and lobby preview written again from its terrain, doodads and preview icons, as `minimap` and `map-preview` write them, with a note when the colours are not the game's (#472).
 
 ## [0.19.0] - 2026-12-02
 

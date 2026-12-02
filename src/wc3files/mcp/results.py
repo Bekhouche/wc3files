@@ -692,6 +692,18 @@ class AddUiResult(EditResult):
         'Properties and blocks of the .fdf that a layout does not carry.'))]
 
 
+MinimapPart = Literal['minimap', 'preview']
+
+
+class UpdateMinimapResult(EditResult):
+    parts: Annotated[list[str], Field(description='The images written.')]
+    notes: Annotated[list[str], Field(description=(
+        'Where each image came from, and what was left plain without the installed game.'))]
+    game_colours: Annotated[bool, Field(description=(
+        "True when the installed game gave the tileset colours and icons; false when the "
+        'ground is grey and the icons plain squares.'))]
+
+
 class ApplyTranslationResult(EditResult):
     applied: Annotated[int, Field(description='Strings written.')]
     empty: Annotated[int, Field(description='Keys given with an empty text, left as they were.')]

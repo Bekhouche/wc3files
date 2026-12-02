@@ -530,6 +530,55 @@ class TestApplyTranslation(EditTestCase):
         self.assertFalse(os.path.exists(os.path.join(self.root, 'strings.edited.w3x')))
 
 
+class TestUpdateMinimap(EditTestCase):
+    """update_minimap (#472), on the sample map with the sample terrain and
+    preview icons, without the installed game."""
+
+    def setUp(self):
+        super().setUp()
+        from wc3files import W3xFile
+        archive = W3xFile()
+        archive.read(self.map)
+        self.files = dict(archive.files)
+        for name, sample in (('war3map.w3e', 'sample.w3e'), ('war3map.mmp', 'sample.mmp')):
+            with open(sample_path(sample), 'rb') as handle:
+                self.files[name] = handle.read()
+        archive.build_from_files(self.files, os.path.join(self.root, 'terrain.w3x'))
+
+    def test_both_parts(self):
+        from wc3files.img import BlpFile, TgaFile
+        result = E.update_minimap(self.roots, 'terrain.w3x', out='drawn.w3x')
+        self.assertEqual(result['parts'], ['minimap', 'preview'])
+        self.assertEqual(result['changed_members'], ['war3mapMap.blp', 'war3mapPreview.tga'])
+        self.assertFalse(result['game_colours'])
+        self.assertIn('ground in grey', result['notes'][0])
+        self.assertTrue(result['notes'][1].endswith('as plain squares (no --game)'))
+        written = E._read_files(os.path.join(self.root, 'drawn.w3x'))
+        minimap, preview = BlpFile(), TgaFile()
+        minimap.read(written['war3mapMap.blp'])
+        preview.read(written['war3mapPreview.tga'])
+        self.assertEqual((minimap.width, minimap.height, preview.width, preview.height),
+                         (256, 256, 256, 256))
+
+    def test_preview_from_the_maps_own_minimap(self):
+        from wc3files import W3xFile
+        from wc3files.img import BlpFile
+        self.files['war3mapMap.blp'] = BlpFile.from_rgba(
+            64, 64, bytes([10, 200, 30, 255]) * 4096, mipmaps=False).to_bytes()
+        W3xFile().build_from_files(self.files, os.path.join(self.root, 'own.w3x'))
+        result = E.update_minimap(self.roots, 'own.w3x', parts=['preview'], icons=False)
+        self.assertEqual(result['changed_members'], ['war3mapPreview.tga'])
+        self.assertEqual(result['notes'], ["preview from the map's war3mapMap.blp"])
+
+    def test_refusals(self):
+        for parts in ([], ['shadows']):
+            with self.assertRaises(ValueError):
+                E.update_minimap(self.roots, 'terrain.w3x', parts=parts)
+        with self.assertRaises(ValueError):          # no terrain to draw from
+            E.update_minimap(self.roots, 'sample.w3x')
+        self.assertFalse(os.path.exists(os.path.join(self.root, 'terrain.edited.w3x')))
+
+
 class TestAddUi(EditTestCase):
     """add_ui (#471), with the sample layout of test_ui."""
 

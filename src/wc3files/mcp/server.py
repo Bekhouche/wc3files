@@ -645,6 +645,25 @@ def build_server(folders, allow_write=False, game=None):
         anything is written."""
         return _edits.apply_translation(roots, path, translations, out)
 
+    @tool("Update a map's minimap and preview", writes=True)
+    def update_minimap(
+            path: MapPath,
+            parts: Annotated[list[R.MinimapPart], Field(description=(
+                'minimap: war3mapMap.blp, drawn from the terrain and doodads; preview: '
+                'war3mapPreview.tga, the lobby picture, the minimap with the icons of '
+                'war3map.mmp. Default both.'), min_length=1)] = ['minimap', 'preview'],
+            icons: Annotated[bool, Field(description=(
+                'Draw the gold mine, building and start location icons on the preview.'))] = True,
+            out: Out = '') -> R.UpdateMinimapResult:
+        """Write a map's minimap and lobby preview again from its terrain,
+        doodads and preview icons, as wc3files minimap and map-preview do,
+        so they match the map after its terrain or placed objects changed.
+        The ground takes the tileset colours of the installed game when the
+        server was started with --game; without it the ground is grey and
+        the icons plain squares, and notes says so. map_image shows the
+        result."""
+        return _edits.update_minimap(roots, path, parts, icons, installed, out)
+
     @tool('Add UI frames to a map', writes=True)
     def add_ui(
             path: MapPath,

@@ -881,6 +881,65 @@ def apply_translation(roots, path, translations, out=''):
     return plain(result)
 
 
+# ---- update_minimap -------------------------------------------------------
+
+MINIMAP_PARTS = ('minimap', 'preview')
+
+
+def update_minimap(roots, path, parts=MINIMAP_PARTS, icons=True, game=None, out=''):
+    """Write a map's minimap (war3mapMap.blp, drawn from its terrain and
+    doodads, as `wc3files minimap` does) and its lobby preview
+    (war3mapPreview.tga, the minimap with the war3map.mmp icons, as
+    `wc3files map-preview` does), or one of them (#472). Without the
+    installed game (`game`, the server's --game) the ground is grey and the
+    icons plain squares; `notes` says so."""
+    from wc3files.img import BlpFile
+    from wc3files.w3e.minimap import minimap_blp
+    from wc3files.w3x.preview import draw_icons, fit, game_icons, preview_tga
+    from .tools import _render_minimap
+    if not parts:
+        raise ValueError(f"give at least one part: {', '.join(MINIMAP_PARTS)}")
+    unknown = [p for p in parts if p not in MINIMAP_PARTS]
+    if unknown:
+        raise ValueError(f"unknown part {unknown[0]!r}; the parts are "
+                         + ', '.join(MINIMAP_PARTS))
+    source, out = target_path(roots, path, out)
+    files = _read_files(source)
+    written = dict(files)
+    found = {name.lower(): (name, data) for name, data in files.items() if data is not None}
+    installed = game is not None and game.folder is not None
+    notes = []
+    minimap = None
+    if 'minimap' in parts or 'war3mapmap.blp' not in found:
+        minimap, note = _render_minimap(source, found, game)
+        notes.append('minimap drawn from war3map.w3e' + note)
+    if 'minimap' in parts:
+        written[_find(files, 'war3mapMap.blp') or 'war3mapMap.blp'] = minimap_blp(minimap)
+    if 'preview' in parts:
+        if minimap is not None:
+            rgba = fit(minimap, 256, 256)
+        else:
+            image = BlpFile()
+            image.read(found['war3mapmap.blp'][1])
+            rgba = fit(image.get_rgba(0), image.width, image.height)
+            notes.append("preview from the map's war3mapMap.blp")
+        if icons and 'war3map.mmp' in found:
+            from wc3files.mmp import PreviewIconsFile
+            reader = PreviewIconsFile()
+            reader.read(found['war3map.mmp'][1])
+            placed = list(reader.get_data().values())
+            gold, neutral = game_icons(game.storage) if installed else (None, None)
+            rgba = draw_icons(rgba, placed, gold, neutral)
+            notes.append(f'{len(placed)} preview icon(s) from war3map.mmp'
+                         + ('' if installed else ', as plain squares (no --game)'))
+        written[_find(files, 'war3mapPreview.tga') or 'war3mapPreview.tga'] = preview_tga(rgba)
+    changed = {name: data for name, data in written.items() if files.get(name) != data}
+    result = commit(source, written, changed, out)
+    result.update({'parts': [p for p in MINIMAP_PARTS if p in parts], 'notes': notes,
+                   'game_colours': installed})
+    return plain(result)
+
+
 # ---- add_locale_tables ----------------------------------------------------
 
 def add_locale_tables(roots, path, tables, dry_run=False, out=''):

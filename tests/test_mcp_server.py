@@ -234,6 +234,26 @@ class TestMcpServer(unittest.TestCase):
         self.assertIsNone(content['path'])
         self.assertEqual(content['changed'], ['Units\\UnitSkin.txt', 'Units\\UnitWeaponsSkin.txt'])
 
+    def test_update_minimap(self):
+        # Both images written through the server, without --game (#472).
+        from wc3files.mcp import build_server
+        writable = build_server([self.root], allow_write=True)
+        target = os.path.join(self.root, 'minimap-out.w3x')
+        self.addCleanup(lambda: os.path.exists(target) and os.remove(target))
+
+        async def go():
+            async with Client(writable) as client:
+                tools = {t.name: t for t in (await client.list_tools()).tools}
+                result = await client.call_tool('update_minimap', {
+                    'path': 'terrain.w3x', 'out': 'minimap-out.w3x'})
+                return tools, result
+        tools, result = _run(go())
+        self.assertTrue(tools['update_minimap'].annotations.destructive_hint)
+        self.assertFalse(result.is_error, result.content)
+        content = result.structured_content
+        self.assertEqual(content['changed_members'], ['war3mapMap.blp', 'war3mapPreview.tga'])
+        self.assertFalse(content['game_colours'])
+
     def test_add_ui(self):
         # A layout through the server adds its trigger; a broken one is an
         # error with the check's message (#471).
