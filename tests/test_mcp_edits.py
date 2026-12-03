@@ -686,7 +686,7 @@ class TestSplitCampaign(EditTestCase):
     def test_maps_written_with_their_mission_and_button(self):
         from test_campaign_split import _unit_names
         result = E.split_campaign(self.roots, 'Test.w3n')
-        folder = os.path.join(self.root, 'Test')
+        folder = os.path.realpath(os.path.join(self.root, 'Test'))
         self.assertEqual(os.path.normcase(result['out_dir']), os.path.normcase(folder))
         self.assertEqual(sorted(os.listdir(folder)),
                          ['01 Chapter One - The Gate.w3x', '02 The Last Stand.w3m'])
