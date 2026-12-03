@@ -1018,6 +1018,36 @@ def add_ui(roots, path, layout, trigger_name='UI', function='CreateUI', toc='', 
     return plain(result)
 
 
+# ---- convert_map ----------------------------------------------------------
+
+CONVERT_MODES = ('slk', 'obj')
+
+
+def convert_map(roots, path, mode, dry_run=False, out=''):
+    """Move a whole map between Obj mode (object data in war3map.w3u and the
+    other object files) and Slk mode (the SLK tables the game reads), as
+    `wc3files slk` and `wc3files obj` do (#474)."""
+    from wc3files.w3x.modes import files_to_obj, files_to_slk
+    if mode not in CONVERT_MODES:
+        raise ValueError(f"mode is slk or obj, not {mode!r}")
+    source, out = target_path(roots, path, out)
+    files = _read_files(source)
+    written, report = (files_to_slk if mode == 'slk' else files_to_obj)(files)
+    before = {name.lower() for name in files}
+    after = {name.lower() for name in written}
+    changed = {name: data for name, data in written.items() if files.get(name) != data}
+    result = {'mode': mode, 'files': report,
+              'added': sorted(n for n in written if n.lower() not in before),
+              'removed': sorted(n for n in files if n.lower() not in after),
+              'changed': sorted(n for n in changed if n.lower() in before),
+              'dry_run': bool(dry_run)}
+    if dry_run:
+        result.update({'path': None, 'source': source})
+        return plain(result)
+    result.update(commit(source, written, changed, out))
+    return plain(result)
+
+
 # ---- optimize_map ---------------------------------------------------------
 
 OPTIMIZE_PASSES = ('remove_unused_objects', 'computed_text', 'mdx_squeeze', 'remove_we_only')

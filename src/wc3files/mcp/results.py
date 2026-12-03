@@ -735,6 +735,25 @@ class AddLocaleTablesResult(TypedDict):
     changed_members: NotRequired[list[str]]
 
 
+ConvertMode = Literal['slk', 'obj']
+
+
+class ConvertMapResult(TypedDict):
+    path: Annotated[str | None, Field(description='The map written; null for a dry run.')]
+    source: str
+    dry_run: bool
+    mode: str
+    files: Annotated[dict[str, str], Field(description=(
+        'Per object file, what was done: converted with the tables written and the objects '
+        'that keep fields only the object file can hold, rebuilt from the tables, or kept '
+        'and why.'))]
+    added: Annotated[list[str], Field(description='Members added, such as Units\\UnitData.slk.')]
+    removed: Annotated[list[str], Field(description='Members removed.')]
+    changed: Annotated[list[str], Field(description='Members rewritten.')]
+    overwrote_source: NotRequired[bool]
+    changed_members: NotRequired[list[str]]
+
+
 OptimizePass = Literal['remove_unused_objects', 'computed_text', 'mdx_squeeze', 'remove_we_only']
 
 

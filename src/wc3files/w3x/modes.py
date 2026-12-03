@@ -132,7 +132,15 @@ def _number(value):
 
 def map_to_slk(src, dst, files=None, deep=False):
      """Write `dst`, `src` in Slk mode; returns the report."""
-     files = dict(files) if files is not None else _read_files(src, deep)
+     files, report = files_to_slk(files if files is not None else _read_files(src, deep))
+     _write_map(files, dst)
+     return report
+
+
+def files_to_slk(files):
+     """(files, report): a map's {name: bytes} members in Slk mode, its object
+     data moved into the literal SLK tables where that loses nothing."""
+     files = dict(files)
      report = {}
      for ext in _OBJECT_EXTS:
           name = _find(files, f'war3map.{ext}')
@@ -187,8 +195,7 @@ def map_to_slk(src, dst, files=None, deep=False):
                kept = 0
           report[name] = (f'converted: {len(tables)} table(s), '
                           f'{kept} object(s) keep fields only the object file can hold')
-     _write_map(files, dst)
-     return report
+     return files, report
 
 
 def _pin(original, back, remainder):
@@ -232,7 +239,15 @@ def _differences(original, back):
 def map_to_obj(src, dst, files=None, deep=False):
      """Write `dst`, `src` with its literal tables turned back into object
      files; returns the report."""
-     files = dict(files) if files is not None else _read_files(src, deep)
+     files, report = files_to_obj(files if files is not None else _read_files(src, deep))
+     _write_map(files, dst)
+     return report
+
+
+def files_to_obj(files):
+     """(files, report): a map's {name: bytes} members with its literal
+     tables turned back into object files."""
+     files = dict(files)
      report = {}
      for ext in _OBJECT_EXTS:
           object_type = ObjectFileType(ext)
@@ -259,5 +274,4 @@ def map_to_obj(src, dst, files=None, deep=False):
           guesses = {k: len(v) for k, v in rebuild_report.items() if v}
           report[name] = 'rebuilt from ' + ', '.join(sorted(tables)) + \
                (f' ({", ".join(f"{n} {k}" for k, n in guesses.items())})' if guesses else '')
-     _write_map(files, dst)
-     return report
+     return files, report

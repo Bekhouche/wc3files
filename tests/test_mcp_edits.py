@@ -632,6 +632,49 @@ class TestAddUi(EditTestCase):
         self.assertFalse(os.path.exists(os.path.join(self.root, 'ui.edited.w3x')))
 
 
+class TestConvertMap(EditTestCase):
+    """convert_map (#474), with the object data of test_map_modes in the
+    sample map."""
+
+    def setUp(self):
+        super().setUp()
+        from test_map_modes import TestModes
+        modes = TestModes()
+        modes.setUp()
+        self.addCleanup(modes.tearDown)
+        files = _read_files(self.map)
+        files.update(modes.files)
+        from wc3files.w3x.modes import _write_map
+        _write_map(files, os.path.join(self.root, 'objects.w3x'))
+
+    def test_slk_then_obj(self):
+        from wc3files import ObjectFile
+        dry = E.convert_map(self.roots, 'objects.w3x', 'slk', dry_run=True)
+        self.assertIsNone(dry['path'])
+        self.assertFalse(os.path.exists(os.path.join(self.root, 'objects.edited.w3x')))
+        slk = E.convert_map(self.roots, 'objects.w3x', 'slk', out='slk.w3x')
+        self.assertEqual(slk['added'], dry['added'])
+        self.assertIn('Units\\UnitData.slk', slk['added'])
+        self.assertIn('Units\\AbilityData.slk', slk['added'])
+        self.assertTrue(all(v.startswith('converted') for v in slk['files'].values()),
+                        slk['files'])
+        back = E.convert_map(self.roots, 'slk.w3x', 'obj', out='obj.w3x')
+        self.assertIn('Units\\UnitData.slk', back['removed'])
+        self.assertTrue(all(v.startswith('rebuilt from') for v in back['files'].values()),
+                        back['files'])
+        units = ObjectFile()
+        units.read(_read_files(back['path'])['war3map.w3u'], object_type='w3u')
+        custom = units.export_data()['w3u']['custom']
+        self.assertEqual(custom['h000']['uhpm']['value'], 900)
+        self.assertIn('h001', custom)
+
+    def test_a_map_without_tables_and_a_bad_mode(self):
+        nothing = E.convert_map(self.roots, 'sample.w3x', 'obj', dry_run=True)
+        self.assertEqual((nothing['files'], nothing['added'], nothing['removed']), ({}, [], []))
+        with self.assertRaises(ValueError):
+            E.convert_map(self.roots, 'objects.w3x', 'lni')
+
+
 class TestOptimizeMap(EditTestCase):
     """optimize_map (#342)."""
 

@@ -234,6 +234,33 @@ class TestMcpServer(unittest.TestCase):
         self.assertIsNone(content['path'])
         self.assertEqual(content['changed'], ['Units\\UnitSkin.txt', 'Units\\UnitWeaponsSkin.txt'])
 
+    def test_convert_map(self):
+        # A dry run to Slk mode through the server (#474).
+        from test_map_modes import TestModes
+        from wc3files.mcp import build_server
+        from wc3files.w3x.modes import _read_files, _write_map
+        modes = TestModes()
+        modes.setUp()
+        self.addCleanup(modes.tearDown)
+        target = os.path.join(self.root, 'objects.w3x')
+        _write_map(dict(_read_files(os.path.join(self.root, 'sample.w3x')), **modes.files),
+                   target)
+        self.addCleanup(os.remove, target)
+        writable = build_server([self.root], allow_write=True)
+
+        async def go():
+            async with Client(writable) as client:
+                tools = {t.name: t for t in (await client.list_tools()).tools}
+                result = await client.call_tool('convert_map', {
+                    'path': 'objects.w3x', 'mode': 'slk', 'dry_run': True})
+                return tools, result
+        tools, result = _run(go())
+        self.assertTrue(tools['convert_map'].annotations.destructive_hint)
+        self.assertFalse(result.is_error, result.content)
+        content = result.structured_content
+        self.assertIsNone(content['path'])
+        self.assertIn('Units\\UnitData.slk', content['added'])
+
     def test_set_loading_screen(self):
         # A made-up picture set as the loading screen through the server (#473).
         from wc3files.img import write_png
