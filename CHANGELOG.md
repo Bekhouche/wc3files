@@ -20,6 +20,7 @@ section to the new version and its date.
 - MCP tool `update_minimap` (with `--allow-write`): a map's minimap and lobby preview written again from its terrain, doodads and preview icons, as `minimap` and `map-preview` write them, with a note when the colours are not the game's (#472).
 - MCP tool `set_loading_screen` (with `--allow-write`): a loading screen made from one picture, in the classic or the Reforged layout, imported and set in the map info, as `loading-screen` does (#473).
 - MCP tool `convert_map` (with `--allow-write`): a whole map moved between Obj and Slk mode, as `slk` and `obj` do, with what was done with each object file and the members added and removed, and a dry run (#474).
+- MCP tool `split_campaign` (with `--allow-write`): each map of a `.w3n` campaign written as a map that runs on its own, as `campaign-split` does, with each map's mission index and campaign button (#475).
 
 ## [0.19.0] - 2026-12-02
 

@@ -675,6 +675,50 @@ class TestConvertMap(EditTestCase):
             E.convert_map(self.roots, 'objects.w3x', 'lni')
 
 
+class TestSplitCampaign(EditTestCase):
+    """split_campaign (#475), with the made-up campaign of test_campaign_split."""
+
+    def setUp(self):
+        super().setUp()
+        from test_campaign_split import _campaign
+        _write_map(_campaign(), os.path.join(self.root, 'Test.w3n'))
+
+    def test_maps_written_with_their_mission_and_button(self):
+        from test_campaign_split import _unit_names
+        result = E.split_campaign(self.roots, 'Test.w3n')
+        folder = os.path.join(self.root, 'Test')
+        self.assertEqual(os.path.normcase(result['out_dir']), os.path.normcase(folder))
+        self.assertEqual(sorted(os.listdir(folder)),
+                         ['01 Chapter One - The Gate.w3x', '02 The Last Stand.w3m'])
+        first, second = result['maps']
+        self.assertEqual((first['mission'], first['title'], first['member']),
+                         (1, 'Chapter One - The Gate', 'Maps\\First.w3x'))
+        self.assertEqual((second['mission'], second['title']),
+                         (2, 'The |cffff0000Last|r Stand?'))
+        self.assertTrue(first['renamed'])
+        self.assertFalse(first['replaced'])
+        self.assertIn('war3campaignImported\\Banner.blp', first['copied'])
+        self.assertEqual(first['objects']['war3map.w3u'], ['h000'])
+        self.assertEqual((second['strings'], second['renumbered']), (1, 1))
+        files = _read_files(first['path'])
+        self.assertEqual(_unit_names(files['war3map.w3u'])['h000'], 'Mission Guard')
+        again = E.split_campaign(self.roots, 'Test.w3n', keep_names=True)
+        self.assertTrue(all(m['replaced'] for m in again['maps']))
+        self.assertFalse(any(m['renamed'] for m in again['maps']))
+
+    def test_parts_and_refusals(self):
+        result = E.split_campaign(self.roots, 'Test.w3n', out_dir='only-objects',
+                                  parts=['objects'])
+        self.assertEqual(result['parts'], ['objects'])
+        self.assertFalse(any('Banner' in name for name in result['maps'][0]['copied']))
+        with self.assertRaises(ValueError):
+            E.split_campaign(self.roots, 'Test.w3n', parts=['triggers'])
+        with self.assertRaises(ValueError):
+            E.split_campaign(self.roots, 'sample.w3x')
+        with self.assertRaises(PermissionError):
+            E.split_campaign(self.roots, 'Test.w3n', out_dir=os.path.dirname(self.root))
+
+
 class TestOptimizeMap(EditTestCase):
     """optimize_map (#342)."""
 

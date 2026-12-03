@@ -754,6 +754,35 @@ class ConvertMapResult(TypedDict):
     changed_members: NotRequired[list[str]]
 
 
+CampaignPart = Literal['objects', 'interface', 'constants', 'imports']
+
+
+class CampaignMap(TypedDict):
+    path: Annotated[str, Field(description='The map written.')]
+    mission: Annotated[int, Field(description=(
+        "The mission index: the map's place in war3campaign.w3f's map list, from 1."))]
+    member: Annotated[str, Field(description='The map\'s name in the campaign.')]
+    title: Annotated[str, Field(description=(
+        "The chapter and title of the map's campaign button, or the map's own name "
+        'when no button names it.'))]
+    renamed: Annotated[bool, Field(description='Whether war3map.w3i took the title as the map name.')]
+    replaced: Annotated[bool, Field(description='Whether a file of that name was there before.')]
+    copied: Annotated[list[str], Field(description='Members copied from the campaign.')]
+    strings: Annotated[int, Field(description='Campaign strings copied into war3map.wts.')]
+    renumbered: Annotated[int, Field(description=(
+        'Of those, the strings given a new number because the map used theirs.'))]
+    objects: Annotated[dict[str, list[str]], Field(description=(
+        'Per object file, the rawcodes both had, where the map\'s own object was kept.'))]
+    notes: list[str]
+
+
+class SplitCampaignResult(TypedDict):
+    source: Annotated[str, Field(description='The campaign read.')]
+    out_dir: Annotated[str, Field(description='The folder the maps were written to.')]
+    parts: list[str]
+    maps: list[CampaignMap]
+
+
 OptimizePass = Literal['remove_unused_objects', 'computed_text', 'mdx_squeeze', 'remove_we_only']
 
 

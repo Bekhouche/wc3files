@@ -1048,6 +1048,46 @@ def convert_map(roots, path, mode, dry_run=False, out=''):
     return plain(result)
 
 
+# ---- split_campaign -------------------------------------------------------
+
+def split_campaign(roots, path, out_dir='', parts=(), keep_names=False):
+    """Write each map of a .w3n campaign as a map that runs on its own, as
+    `wc3files campaign-split` does (#475): the campaign's object data,
+    interface, gameplay constants, imports and the strings they use merged
+    into each map, which keeps its own where both have them."""
+    from wc3files.w3x.campaign import PARTS, split_campaign as split
+    source = roots.resolve(path)
+    if not source.lower().endswith('.w3n'):
+        raise ValueError(f'{source} is not a .w3n campaign')
+    if not os.path.isfile(source):
+        raise ValueError(f'{source} does not exist')
+    parts = tuple(parts) or PARTS
+    unknown = sorted(set(parts) - set(PARTS))
+    if unknown:
+        raise ValueError(f'unknown parts {unknown}; choose from {", ".join(PARTS)}')
+    folder = roots.resolve(out_dir) if out_dir else os.path.splitext(source)[0]
+    if os.path.exists(folder) and not os.path.isdir(folder):
+        raise ValueError(f'{folder} is a file, not a folder')
+    maps = split(_read_files(source), parts=parts, rename=not keep_names)
+    os.makedirs(folder, exist_ok=True)
+    written = []
+    for mission, (name, files, report) in enumerate(maps, start=1):
+        if os.path.basename(name) != name:
+            raise ValueError(f'the map name {name!r} is not a plain file name')
+        target = os.path.join(folder, name)
+        replaced = os.path.exists(target)
+        commit(source, files, files, target)
+        written.append({
+            'path': target, 'mission': mission, 'member': report['member'],
+            'title': report['title'], 'renamed': bool(report['renamed']),
+            'replaced': replaced, 'copied': sorted(report['copied']),
+            'strings': len(report['strings']),
+            'renumbered': sum(1 for old, new in report['strings'].items() if old != new),
+            'objects': report.get('objects', {}), 'notes': report.get('notes', [])})
+    return plain({'source': source, 'out_dir': folder, 'parts': list(parts),
+                  'maps': written})
+
+
 # ---- optimize_map ---------------------------------------------------------
 
 OPTIMIZE_PASSES = ('remove_unused_objects', 'computed_text', 'mdx_squeeze', 'remove_we_only')
