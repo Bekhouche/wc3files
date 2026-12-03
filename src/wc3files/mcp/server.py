@@ -729,6 +729,26 @@ def build_server(folders, allow_write=False, game=None):
         can hold stay in it. Keep the source to edit in the World Editor."""
         return _edits.convert_map(roots, path, mode, dry_run, out)
 
+    @tool('Split a campaign into maps', writes=True)
+    def split_campaign(
+            path: Annotated[str, Field(description='The .w3n campaign. ' + _PATH)],
+            out_dir: Annotated[str, Field(description=(
+                'The folder to write the maps to, default a folder named after the '
+                'campaign beside it. ' + _PATH))] = '',
+            parts: Annotated[list[R.CampaignPart] | None, Field(description=(
+                'The parts of the campaign to copy into each map; empty for all.'))] = None,
+            keep_names: Annotated[bool, Field(description=(
+                "Keep each map's own name in its war3map.w3i instead of the title of "
+                'its campaign button.'))] = False) -> R.SplitCampaignResult:
+        """Write each map of a .w3n campaign as a map that runs on its own,
+        as wc3files campaign-split does: the campaign's object data merged
+        under the map's own, its interface and gameplay constants where the
+        map has none, its imported files, and the strings those use. Each
+        map is named after its mission index and campaign button, such as
+        01 Chapter One - The Gate.w3x, and a map of the same name in the
+        folder is replaced. The campaign itself is not changed."""
+        return _edits.split_campaign(roots, path, out_dir, parts or (), keep_names)
+
     @tool('Optimize a map', writes=True)
     def optimize_map(
             path: MapPath,

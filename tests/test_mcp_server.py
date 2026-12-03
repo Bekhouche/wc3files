@@ -261,6 +261,31 @@ class TestMcpServer(unittest.TestCase):
         self.assertIsNone(content['path'])
         self.assertIn('Units\\UnitData.slk', content['added'])
 
+    def test_split_campaign(self):
+        # A made-up campaign split into its maps through the server (#475).
+        from test_campaign_split import _campaign
+        from wc3files.mcp import build_server
+        from wc3files.w3x.modes import _write_map
+        source = os.path.join(self.root, 'Test.w3n')
+        folder = os.path.join(self.root, 'Test')
+        _write_map(_campaign(), source)
+        self.addCleanup(os.remove, source)
+        self.addCleanup(lambda: shutil.rmtree(folder, ignore_errors=True))
+        writable = build_server([self.root], allow_write=True)
+
+        async def go():
+            async with Client(writable) as client:
+                tools = {t.name: t for t in (await client.list_tools()).tools}
+                result = await client.call_tool('split_campaign', {'path': 'Test.w3n'})
+                return tools, result
+        tools, result = _run(go())
+        self.assertTrue(tools['split_campaign'].annotations.destructive_hint)
+        self.assertFalse(result.is_error, result.content)
+        maps = result.structured_content['maps']
+        self.assertEqual([(m['mission'], os.path.basename(m['path'])) for m in maps],
+                         [(1, '01 Chapter One - The Gate.w3x'), (2, '02 The Last Stand.w3m')])
+        self.assertTrue(all(os.path.isfile(m['path']) for m in maps))
+
     def test_set_loading_screen(self):
         # A made-up picture set as the loading screen through the server (#473).
         from wc3files.img import write_png
