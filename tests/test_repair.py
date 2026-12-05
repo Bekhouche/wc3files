@@ -14,7 +14,8 @@ from wc3files.cli.main import main
 from wc3files.table.slk_file import SlkFile
 from wc3files.w3o.cfg_file import CfgFile
 from wc3files.w3x import W3xFile
-from wc3files.w3x.repair import unit_skins
+from wc3files.w3o.object_file import ObjectFile
+from wc3files.w3x.repair import ability_levels, unit_skins
 
 logger.remove()
 
@@ -108,6 +109,74 @@ class TestUnitSkins(unittest.TestCase):
                                  ['Units\\UnitWeaponsSkin.txt']['written'], 3)
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(main(['map-repair', source, target]), 1)
+
+
+def abilities(custom, original=None):
+    """A made-up war3map.w3a of `custom` and `original` abilities."""
+    handler = ObjectFile()
+    handler.import_data({'w3a': {'original': original or {}, 'custom': custom}})
+    return handler.to_bytes('w3a')
+
+
+def levels(count):
+    return {'value': {0: count}, 'type': 0, 'ptr': {0: 0}}
+
+
+def read_abilities(data):
+    handler = ObjectFile()
+    handler.read(data, object_type='w3a')
+    return handler.export_data()['w3a']
+
+
+class AbilityLevelsTest(unittest.TestCase):
+    """ability_levels (#222): AHnt's table row stops at level 3, so the game
+    reads 0 above it; AHtb's row is filled to level 4, which the game reads
+    above it."""
+
+    def setUp(self):
+        self.files = {'war3map.w3a': abilities(
+            {'A000': {'ID': 'AHnt', 'alev': levels(6)},
+             'A001': {'ID': 'AHnt', 'alev': levels(6),
+                      'acdn': {'value': {5: 7.0}, 'type': 2, 'ptr': {5: 0}}},
+             'A002': {'ID': 'AHtb', 'alev': levels(8)},
+             'A003': {'ID': 'AHnt', 'alev': levels(3)}},
+            {'AHnt': {'alev': levels(5)}})}
+
+    def test_levels_the_game_reads_as_zero_get_the_last_table_level(self):
+        out, report = ability_levels(self.files)
+        data = read_abilities(out['war3map.w3a'])
+        self.assertEqual(data['custom']['A000']['acdn']['value'], {4: 15.0, 5: 15.0, 6: 15.0})
+        self.assertEqual(data['custom']['A000']['amcs']['value'], {4: 75, 5: 75, 6: 75})
+        self.assertEqual(data['custom']['A000']['aare']['value'], {4: 450.0, 5: 450.0, 6: 450.0})
+        self.assertEqual(report['abilities']['A000']['Cool'], [4, 5, 6])
+        # what the map sets is kept
+        self.assertEqual(data['custom']['A001']['acdn']['value'], {4: 15.0, 5: 7.0, 6: 15.0})
+        self.assertEqual(report['abilities']['A001']['Cool'], [4, 6])
+        # a standard ability the map gives more levels
+        self.assertEqual(data['original']['AHnt']['acdn']['value'], {4: 15.0, 5: 15.0})
+        # AHtb reads level 4 above its table, and A003 has no level above it
+        self.assertNotIn('A002', report['abilities'])
+        self.assertNotIn('A003', report['abilities'])
+        self.assertNotIn('acdn', data['custom']['A002'])
+        self.assertEqual(ability_levels(out)[1], {'abilities': {}, 'values': 0})
+
+    def test_a_map_without_abilities(self):
+        files = {'war3map.j': b''}
+        self.assertEqual(ability_levels(files), (files, {'abilities': {}, 'values': 0}))
+
+    def test_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, target = os.path.join(tmp, 'old.w3x'), os.path.join(tmp, 'new.w3x')
+            files = dict(self.files, **{'(listfile)': b'war3map.w3a\r\n'})
+            W3xFile().build_from_files(files, source)
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(['map-repair', source, target, '--ability-levels']), 0)
+            self.assertIn('ability levels: ', out.getvalue())
+            repaired = W3xFile()
+            repaired.read(target)
+            data = read_abilities(bytes(repaired.files['war3map.w3a']))
+            self.assertEqual(data['custom']['A000']['acdn']['value'][6], 15.0)
 
 
 if __name__ == '__main__':

@@ -1146,13 +1146,13 @@ def optimize_map(roots, path, passes, dry_run=False, out=''):
 
 # ---- repair_map -------------------------------------------------------------
 
-REPAIR_PASSES = ('unit_skins',)
+REPAIR_PASSES = ('unit_skins', 'ability_levels')
 
 
 def repair_map(roots, path, passes, dry_run=False, out=''):
     """Run the repair passes of `wc3files map-repair` on a map and report
     what each changed (#456)."""
-    from wc3files.w3x.repair import unit_skins
+    from wc3files.w3x.repair import ability_levels, unit_skins
     if not passes:
         raise ValueError(f"give at least one pass: {', '.join(REPAIR_PASSES)}")
     unknown = [p for p in passes if p not in REPAIR_PASSES]
@@ -1171,6 +1171,12 @@ def repair_map(roots, path, passes, dry_run=False, out=''):
                    f"{written} key(s) written into "
                    + ', '.join(report['skins']) + ' from ' + ', '.join(report['tables']))
         reports.append({'pass': 'unit_skins', 'summary': summary, 'details': plain(report)})
+    if 'ability_levels' in passes:
+        files, report = ability_levels(files)
+        summary = (f"{report['values']} value(s) written in {len(report['abilities'])} "
+                   'abilities' if report['values'] else
+                   'no ability has a level the game would read as 0')
+        reports.append({'pass': 'ability_levels', 'summary': summary, 'details': plain(report)})
     changed = {n: d for n, d in files.items() if d is not None and original.get(n) != d}
     result = {'passes': reports, 'changed': sorted(changed), 'dry_run': bool(dry_run)}
     if dry_run or not changed:

@@ -774,6 +774,19 @@ class TestRepairMap(EditTestCase):
         self.assertIn('no old unit tables', result['passes'][0]['summary'])
         self.assertFalse(os.path.exists(os.path.join(self.root, 'sample.edited.w3x')))
 
+    def test_ability_levels(self):
+        from test_repair import AbilityLevelsTest
+        files = _read_files(self.map)
+        case = AbilityLevelsTest()
+        case.setUp()
+        files['war3map.w3a'] = case.files['war3map.w3a']
+        _write_map(files, os.path.join(self.root, 'levels.w3x'))
+        dry = E.repair_map(self.roots, 'levels.w3x', ['ability_levels'], dry_run=True)
+        self.assertEqual(dry['changed'], ['war3map.w3a'])
+        report = dry['passes'][0]
+        self.assertEqual(report['details']['abilities']['A000']['Cool'], [4, 5, 6])
+        self.assertIn('value(s) written in', report['summary'])
+
     def test_refusals(self):
         for passes in ([], ['repair_everything']):
             with self.subTest(passes=passes), self.assertRaises(ValueError):

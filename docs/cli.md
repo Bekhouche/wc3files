@@ -438,6 +438,16 @@ On the corpus, 24 maps import old unit tables. 23 of them already ship a
 `Units\UnitSkin.txt` with a `file=` line per row, written by their authors for
 this problem ("Model paths migrated from legacy SLK `file` column", in one of
 them). The one map without it gets 872 `file=` lines, one per custom unit.
+
+`--ability-levels` is for abilities given more levels than the game's
+ability table fills. `Units\AbilityData.slk` has columns for 6 levels; for a
+level whose column is empty, or above 6, the game takes the value of level
+4. Most rows are filled to level 4, but a row filled only to its own level
+count, such as `AHnt` with 3 levels, leaves level 4 empty too, and the game
+then reads 0: an `AHnt` ability with 6 levels has no cooldown, mana cost,
+duration or area on levels 4 to 6. The pass gives each such level the value
+of the last level the row fills, unless the map sets it already. A value of
+0 is left out, as the game reads it anyway.
 The values are written as plain keys (`walk=`), and the game's own file also
 has `:sd` and `:hd` variants for some of them; which one the game prefers when
 both are set has not been checked in the game.

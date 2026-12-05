@@ -19,6 +19,28 @@ them. A skin file the map already has is kept, and only the keys it lacks
 are added to it. On the 1,025-map corpus, 24 maps import old unit tables;
 23 of them already ship a `Units\UnitSkin.txt` with a `file=` line per row,
 written by their authors for the same reason, and one does not.
+
+## Ability levels (#222)
+
+`Units\AbilityData.slk` has columns for 6 levels. For a level whose column
+is empty, or above level 6, the game takes the value of level 4. Most rows
+are filled to level 4, so a custom ability with more levels keeps working.
+A row filled only to its own level count, such as `AHnt` with 3 levels,
+has level 4 empty too, and the game then reads 0. Checked in the game on
+2026-12-05 with a map that printed each level as
+`BlzGetAbilityRealLevelField` reads it:
+
+- Storm Bolt (`AHtb`, filled to level 4) with 8 levels: levels 5 to 8 read
+  level 4's values (cooldown 9, damage 325). With the map's own damage 11,
+  22, 33, 44 on levels 1 to 4, levels 5 and 6 still read 325, the table's
+  value, not the map's.
+- `AHnt` (filled to level 3) with 6 levels: levels 4 to 6 read 0 for the
+  cooldown, mana cost, durations and area.
+
+`ability_levels(files)` sets each such level that the map leaves unset to
+the value of the last level the table fills, for every ability of
+war3map.w3a that has more levels than its table row. A level whose value
+the game reads from level 4 is left alone.
 """
 
 import os
@@ -28,6 +50,8 @@ from collections import Counter
 
 from wc3files import gamedata
 from wc3files.table.slk_file import SlkFile
+from wc3files.w3o.data import ObjectFileType
+from wc3files.w3o.object_metadata import ObjectMetaData, field_display_name, level_column
 
 # imported table -> the skin file its art columns move to
 SKIN_TABLES = {
@@ -225,4 +249,111 @@ def unit_skins(files):
           stats['by_key'] = dict(counts.most_common())
           stats['existing'] = existing is not None
           report['skins'][existing or skin] = stats
+     return files, report
+
+
+def _empty(value):
+     return value is None or (isinstance(value, str) and value.strip() in _EMPTY)
+
+
+def _ability_fields(base):
+     """{column name: (mod id, definition)} of the level fields the table gives
+     the ability `base`: one mod per column, a field made for `base` first."""
+     specific, generic = {}, {}
+     for mod, definition in ObjectMetaData.default().fields(ObjectFileType.Abilities).items():
+          if definition.get('slk') != 'AbilityData' or not int(definition.get('repeat') or 0):
+               continue
+          name = field_display_name(definition)
+          if base in str(definition.get('useSpecific') or '').split(','):
+               specific.setdefault(name, (mod, definition))
+          elif not definition.get('useSpecific') \
+                    and base not in str(definition.get('notSpecific') or '').split(','):
+               generic.setdefault(name, (mod, definition))
+     return {**generic, **specific}
+
+
+def _table_value(definition, value):
+     kind = str(definition.get('type') or '')
+     if kind in ('int', 'bool'):
+          return int(float(value))
+     if kind in ('real', 'unreal'):
+          return float(value)
+     return _text(value)
+
+
+def ability_levels(files):
+     """Fill the levels of a map's abilities that the game would read as 0.
+
+     Returns (files, report). `files` is a {name: bytes} table; the input is
+     not changed. For each ability of war3map.w3a with more levels than its
+     row of Units\\AbilityData.slk (the map's own, when it imports one,
+     else the game's), each field whose level 4 is empty in the table gets
+     the value of the last level the table fills, on every level above it
+     that the map leaves unset. A value of 0 is what the game reads anyway
+     and is not written. The report gives `abilities` ({object id:
+     {column: [levels]}}) and `values`, how many values were written.
+     """
+     from wc3files.w3o.object_file import ObjectFile
+     from wc3files.w3o.object_override import _binary_type_for
+     files = dict(files)
+     report = {'abilities': {}, 'values': 0}
+     member = _find(files, 'war3map.w3a')
+     if member is None:
+          return files, report
+     with open(gamedata.path('w3o/gamedata/AbilityData.slk'), 'rb') as handle:
+          table = _slk_rows(handle.read())
+     imported = _find(files, 'Units\\AbilityData.slk')
+     if imported is not None:
+          table.update(_slk_rows(files[imported]))
+     handler = ObjectFile()
+     handler.read(files[member], object_type='w3a')
+     data = handler.export_data()
+     for kind in ('original', 'custom'):
+          for object_id, entry in data['w3a'].get(kind, {}).items():
+               base = entry.get('ID') or object_id
+               row = table.get(base)
+               if not row:
+                    continue
+               levels = (entry.get('alev') or {}).get('value', {}).get(0, row.get('levels'))
+               try:
+                    levels = int(levels)
+               except (TypeError, ValueError):
+                    continue
+               for column, (mod, definition) in _ability_fields(base).items():
+                    if not _empty(row.get(level_column(column, definition, 4))):
+                         continue  # the game reads level 4's value above the table
+                    filled = [level for level in range(1, 4)
+                              if not _empty(row.get(level_column(column, definition, level)))]
+                    if not filled or levels <= filled[-1]:
+                         continue
+                    value = _table_value(definition, row[level_column(column, definition,
+                                                                       filled[-1])])
+                    if value in (0, ''):
+                         continue  # what the game reads anyway
+                    current = entry.get(mod)
+                    have = current.get('value', {}) if isinstance(current, dict) else {}
+                    missing = [level for level in range(filled[-1] + 1, levels + 1)
+                               if level not in have]
+                    if not missing:
+                         continue
+                    if not isinstance(current, dict) or not isinstance(have, dict):
+                         current = entry[mod] = {'value': {}, 'type': None, 'ptr': {}}
+                    code, _sure = _binary_type_for(ObjectFileType.Abilities, mod,
+                                                   definition.get('type'), value)
+                    if current.get('type') is None:
+                         current['type'] = code
+                    elif code != current['type']:
+                         types = current.setdefault(
+                              'types', {lv: current['type'] for lv in current['value']})
+                         types.update({level: code for level in missing})
+                    for level in missing:
+                         current['value'][level] = value
+                         current.setdefault('ptr', {})[level] = int(definition.get('data') or 0)
+                         if isinstance(current.get('seq'), dict):
+                              current['seq'][level] = max(current['seq'].values(), default=-1) + 1
+                    report['abilities'].setdefault(object_id, {})[column] = missing
+                    report['values'] += len(missing)
+     if report['values']:
+          handler.import_data(data)
+          files[member] = handler.to_bytes('w3a')
      return files, report
