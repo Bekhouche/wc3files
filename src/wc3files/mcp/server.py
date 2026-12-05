@@ -776,7 +776,10 @@ def build_server(folders, allow_write=False, game=None):
                 'Units\\UnitWeapons.slk gets the art those tables carried (models, sounds, '
                 'scale, tint, shadows, weapon sounds, missile points) written into '
                 'Units\\UnitSkin.txt and Units\\UnitWeaponsSkin.txt, where the current game '
-                'reads it.'), min_length=1)],
+                'reads it. ability_levels: an ability with more levels than its row of the '
+                "game's ability table, where that row stops before level 4 (such as AHnt), "
+                'reads 0 above it; those levels get the value of the last level the table '
+                'fills.'), min_length=1)],
             dry_run: Annotated[bool, Field(description=(
                 'Only report what the passes would change; write nothing.'))] = False,
             out: Out = '') -> R.RepairMapResult:

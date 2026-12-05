@@ -750,9 +750,9 @@ def _cmd_optimize(args):
 def _cmd_map_repair(args):
     """Repairs for old maps on Reforged (wc3files.w3x.repair, #220)."""
     from wc3files.w3x.modes import archive_files, _write_map
-    from wc3files.w3x.repair import unit_skins
-    if not args.unit_skins:
-        raise ValueError('choose at least one of --unit-skins')
+    from wc3files.w3x.repair import ability_levels, unit_skins
+    if not args.unit_skins and not args.ability_levels:
+        raise ValueError('choose at least one of --unit-skins, --ability-levels')
     files = archive_files(_open_map(args.input, args.deep))
     report = {}
     if args.unit_skins:
@@ -767,6 +767,11 @@ def _cmd_map_repair(args):
             print(f"unit skins: {skin}: {info['written']} keys written in "
                   f"{info['sections']} sections, {info['kept']} already there, "
                   f"{info['same']} the game's own value")
+    if args.ability_levels:
+        files, report['ability_levels'] = ability_levels(files)
+        levels = report['ability_levels']
+        print(f"ability levels: {levels['values']} values written in "
+              f"{len(levels['abilities'])} abilities")
     if args.report:
         _write_json(report, args.report)
     _write_map(files, args.output)
@@ -4149,6 +4154,10 @@ def build_parser():
                           help=('Write the art columns of imported old unit tables '
                                 '(Units\\UnitUI.slk, UnitWeapons.slk) into '
                                 'Units\\UnitSkin.txt and UnitWeaponsSkin.txt.'))
+    p_repair.add_argument('--ability-levels', action='store_true',
+                          help=('Give the levels of abilities above what the game\'s '
+                                'ability table fills the value of its last level, where '
+                                'the game would read 0.'))
     p_repair.add_argument('--report', help='Also write the report as JSON here.')
     p_repair.add_argument('--deep', action='store_true', help=argparse.SUPPRESS)
     p_repair.set_defaults(func=_cmd_map_repair)

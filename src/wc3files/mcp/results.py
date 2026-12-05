@@ -837,7 +837,7 @@ class EditModelResult(TypedDict):
     changed_members: NotRequired[list[str]]
 
 
-RepairPass = Literal['unit_skins']
+RepairPass = Literal['unit_skins', 'ability_levels']
 
 
 class RepairMapResult(TypedDict):
@@ -848,7 +848,8 @@ class RepairMapResult(TypedDict):
     passes: Annotated[list[PassReport], Field(description=(
         'Per pass, its summary and its report. unit_skins: tables (per old table, the '
         'columns moved and its rows) and skins (per skin file, keys written, kept because '
-        'the map already has them, and left out as the game\'s own value).'))]
+        'the map already has them, and left out as the game\'s own value). '
+        'ability_levels: abilities ({object id: {column: [levels written]}}) and values.'))]
     changed: Annotated[list[str], Field(description='Members the passes rewrite or add.')]
     overwrote_source: NotRequired[bool]
     changed_members: NotRequired[list[str]]
