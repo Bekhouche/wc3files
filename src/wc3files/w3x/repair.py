@@ -273,11 +273,16 @@ def _ability_fields(base):
 
 
 def _table_value(definition, value):
+     """`value` as the field's type, or None when it is not one (an imported
+     table can hold an id such as MBUR in a number column)."""
      kind = str(definition.get('type') or '')
-     if kind in ('int', 'bool'):
-          return int(float(value))
-     if kind in ('real', 'unreal'):
-          return float(value)
+     try:
+          if kind in ('int', 'bool'):
+               return int(float(value))
+          if kind in ('real', 'unreal'):
+               return float(value)
+     except ValueError:
+          return None
      return _text(value)
 
 
@@ -328,8 +333,8 @@ def ability_levels(files):
                          continue
                     value = _table_value(definition, row[level_column(column, definition,
                                                                        filled[-1])])
-                    if value in (0, ''):
-                         continue  # what the game reads anyway
+                    if value is None or value in (0, ''):
+                         continue  # not a value of the field's type, or what the game reads anyway
                     current = entry.get(mod)
                     have = current.get('value', {}) if isinstance(current, dict) else {}
                     missing = [level for level in range(filled[-1] + 1, levels + 1)

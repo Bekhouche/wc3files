@@ -160,6 +160,11 @@ class AbilityLevelsTest(unittest.TestCase):
         self.assertNotIn('acdn', data['custom']['A002'])
         self.assertEqual(ability_levels(out)[1], {'abilities': {}, 'values': 0})
 
+    def test_a_number_column_holding_text_is_left_alone(self):
+        from wc3files.w3x.repair import _table_value
+        self.assertIsNone(_table_value({'type': 'int'}, 'MBUR'))
+        self.assertEqual(_table_value({'type': 'unreal'}, '2.5'), 2.5)
+
     def test_a_map_without_abilities(self):
         files = {'war3map.j': b''}
         self.assertEqual(ability_levels(files), (files, {'abilities': {}, 'values': 0}))
