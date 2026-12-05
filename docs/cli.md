@@ -115,7 +115,7 @@ says it (`dump war3map.w3i`, `build info.json war3map.w3i`):
 
 ```
 cfg  doo  doodads  imp  mmp  obj  shd  slk  units  w3c
-w3e  w3f  w3g  w3i  w3r  w3s  wct  wes  wpm  wtg  wts
+w3e  w3f  w3g  w3i  w3r  w3s  w3v  wct  wes  wpm  wtg  wts
 ```
 
 `units` and `doo` are `war3mapUnits.doo` (units and items); `doodads` is

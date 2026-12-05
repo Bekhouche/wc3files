@@ -22,6 +22,7 @@ section to the new version and its date.
 - MCP tool `convert_map` (with `--allow-write`): a whole map moved between Obj and Slk mode, as `slk` and `obj` do, with what was done with each object file and the members added and removed, and a dry run (#474).
 - MCP tool `split_campaign` (with `--allow-write`): each map of a `.w3n` campaign written as a map that runs on its own, as `campaign-split` does, with each map's mission index and campaign button (#475).
 - `map-repair --ability-levels` and the `ability_levels` pass of the MCP tool `repair_map`: the levels of an ability above what the game's ability table fills, where the game reads 0, get the value of the table's last level, checked in the game (#222).
+- Game caches (`wc3files.w3v.GameCacheFile`, `dump w3v`/`build w3v`): the `Campaigns.w3v` in which the game keeps every cache `SaveGameCache` wrote, read and written, with heroes' items, XP, level, attributes and skills; checked in the game, which reads what it writes (#247).
 
 ## [0.19.0] - 2026-12-02
 

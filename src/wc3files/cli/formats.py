@@ -18,6 +18,7 @@ from wc3files.imp import ImpFile
 from wc3files.w3f import CampaignInfoFile
 from wc3files.w3o import WtsFile, SlkFile, CfgFile, WesFile, ObjectFile
 from wc3files.w3g import ReplayFile
+from wc3files.w3v import GameCacheFile
 from wc3files.w3e import TerrainFile
 from wc3files.w3c import CameraFile
 from wc3files.w3s import SoundsFile
@@ -299,6 +300,10 @@ FORMATS = {
                          "--height from the map's terrain. `cells` is base64.")),
     'w3r': Format(RegionFile, get_data=_w3r_get_data, set_data=_w3r_set_data),
     'mmp': Format(PreviewIconsFile, get_data=_mmp_get_data, set_data=_mmp_set_data),
+    'w3v': Format(GameCacheFile, get_data=lambda i: i.get_data(),
+                  set_data=lambda i, d: i.import_data(d), notes=(
+        "Campaigns.w3v, every game cache of a profile. A unit's `record` is its "
+        'bytes in base64; the fields read from it are written over it.')),
 }
 # `doo` is war3mapUnits.doo and `doodads` war3map.doo, the other way round
 # from the file names. Both keep their meaning, so existing commands do not
@@ -314,12 +319,13 @@ FORMAT_FILES = {
     'obj': 'war3map.w3u/w3t/w3a/w3b/w3d/w3h/w3q/w3o', 'w3g': '*.w3g replay',
     'w3e': 'war3map.w3e', 'w3c': 'war3map.w3c', 'w3s': 'war3map.w3s',
     'wpm': 'war3map.wpm', 'shd': 'war3map.shd', 'w3r': 'war3map.w3r', 'mmp': 'war3map.mmp',
+    'w3v': 'Campaigns.w3v',
 }
 
 _EXTENSIONS = {
     'w3i': 'w3i', 'wtg': 'wtg', 'wct': 'wct', 'imp': 'imp', 'w3f': 'w3f', 'wts': 'wts',
     'cfg': 'cfg', 'slk': 'slk', 'w3g': 'w3g', 'w3e': 'w3e', 'w3c': 'w3c', 'w3s': 'w3s',
-    'wpm': 'wpm', 'shd': 'shd', 'w3r': 'w3r', 'mmp': 'mmp',
+    'wpm': 'wpm', 'shd': 'shd', 'w3r': 'w3r', 'mmp': 'mmp', 'w3v': 'w3v',
     'w3u': 'obj', 'w3t': 'obj', 'w3a': 'obj', 'w3b': 'obj', 'w3d': 'obj', 'w3h': 'obj',
     'w3q': 'obj', 'w3o': 'obj',
 }

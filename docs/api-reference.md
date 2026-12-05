@@ -475,6 +475,7 @@ PkmmFile().read(path) / .get_data() / .to_bytes()  / .write(path)
 WaiFile().read(path) / .get_data() / .strings() / .to_bytes() / .write(path)
 
 ReplayFile().read(path) / .get_data() / .import_data(d) / .write(path)
+GameCacheFile().read(path or bytes) / .get_data() / .import_data(d) / .write(path) / .to_bytes()
 ```
 
 Exceptions: `FdfError`, `PopcornError`, `WaiError`, `BlpError`, `DdsError`,
