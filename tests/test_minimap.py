@@ -121,6 +121,38 @@ class TestGameColours(unittest.TestCase):
         row = bytes((10, 20, 30, 255)) * 2 + bytes((250, 250, 250, 255)) * 2
         self.assertEqual(texture_colour(row * 2, 4, 2), (10, 20, 30))
 
+    def test_bundled_colours(self):
+        from wc3files.w3e.minimap import bundled_colours
+        terrain = _terrain()
+        terrain['ground_tilesets'].append('Xzzz')
+        tiles, water = bundled_colours(terrain)
+        self.assertEqual(set(tiles), {'Ldrt', 'Lgrs'})
+        self.assertTrue(all(len(c) == 3 and all(0 <= v <= 255 for v in c) for c in tiles.values()))
+        # Grass is greener than dirt.
+        self.assertGreater(tiles['Lgrs'][1] - tiles['Lgrs'][0], tiles['Ldrt'][1] - tiles['Ldrt'][0])
+        self.assertEqual(len(water[0]), 3)
+        self.assertTrue(0 < water[1] <= 1)
+
+    def test_cli_without_a_game(self):
+        from wc3files.w3i import W3iFile
+        from wc3files.w3e import TerrainFile
+        from wc3files.w3x.modes import _write_map
+        info = W3iFile()
+        info.read(os.path.join(os.path.dirname(__file__), 'samples', 'w3i', 'sample.w3i'))
+        data = info.get_data()
+        data['camera_complements'] = [0, 0, 0, 0]
+        with tempfile.TemporaryDirectory() as tmp:
+            source = os.path.join(tmp, 'in.w3x')
+            _write_map({'war3map.j': b'//', 'war3map.w3i': info.to_bytes(),
+                        'war3map.w3e': TerrainFile().import_data(_terrain()).to_bytes()}, source)
+            out = os.path.join(tmp, 'out.png')
+            self.assertEqual(main(['minimap', source, out]), 0)
+            from wc3files.img import read_png
+            width, height, rgba = read_png(open(out, 'rb').read())[:3]
+            self.assertEqual((width, height), (256, 256))
+            # Not the grey of a tile without a colour.
+            self.assertNotEqual(_pixel(rgba, 128, 128), (128, 128, 128))
+
     def test_cli_needs_a_game(self):
         from wc3files.w3x.modes import _write_map
         with tempfile.TemporaryDirectory() as tmp:

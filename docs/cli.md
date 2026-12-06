@@ -910,6 +910,39 @@ end of each sequence, came out as follows, relative to the model's size:
 | unequal skin weights, which version 800 holds in equal parts | 7 | 0 | 2 |
 | a vertex of more than 4 bones | 1 | 0 | 0 |
 
+## New maps
+
+```bash
+wc3files new-map MyMap.w3x
+wc3files new-map Big.w3x --size 128x96 --tileset A --ground Agrs     --player human --player orc:computer --player undead:computer:2048,1024
+```
+
+`new-map` makes a melee map from a few settings, with every file the World
+Editor writes for a new map, so it loads in the game and opens in the editor:
+
+- the size is the whole map in tiles, 64 to 480 in steps of 32 (`--size`,
+  64x64 by default). As in the editor, the playable area leaves 6 tiles left
+  and right, 4 at the bottom and 8 at the top, and the camera bounds lie 512
+  units inside it on x and 256 on y; all 749 corpus maps place them so;
+- the ground is flat, one tile of the tileset (`--tileset`, `--ground`,
+  `--ground-height`), with the variations drawn as the corpus maps hold them
+  (`--seed`). The tileset's tile and cliff lists are the game's, in the
+  order every unchanged corpus map of the tileset has them;
+- each `--player` is a race (selectable, human, orc, undead or nightelf), a
+  controller (user or computer) and a start location; without one, the
+  starts are spread around the middle of the map. Two selectable players by
+  default;
+- the triggers are the editor's Melee Initialization, as a GUI trigger in
+  `war3map.wtg` and in the script, so the players start with their town hall
+  and workers;
+- `war3map.j` comes from `map-script`, `war3map.wpm` from `pathing-compute`,
+  the minimap from `minimap` with the bundled colours, and the preview icons
+  of `war3map.mmp` mark the start locations. `war3map.w3i` is version 31, as
+  the 1.32 editor writes it, so the map needs Warcraft III 1.32 or later.
+
+`new_map(...)` in `wc3files.w3x.new_map` gives the same files as a
+`{name: bytes}` table, to change before writing.
+
 ## Pathing textures
 
 ```bash
@@ -1093,6 +1126,7 @@ table, and cliffs under water.
 ```bash
 wc3files minimap MyMap.w3x WithMinimap.w3x --game "C:/Program Files/Warcraft III"
 wc3files minimap MyMap.w3x minimap.png --game "C:/Program Files/Warcraft III"
+wc3files minimap MyMap.w3x WithMinimap.w3x          # the bundled colours
 ```
 
 `minimap` renders `war3mapMap.blp`, the minimap the game shows, which only the
@@ -1104,7 +1138,9 @@ at quality 40.
 
 The ground at each pixel blends the corners of its tile, each the mean colour
 of its tileset's texture, read from the installed game (`--game`, 1.32 or
-later). Water is tinted with the tileset's minimap water colour, and trees and
+later). Without `--game`, the colours are those of the game's 178 tile
+textures and 19 water tints, averaged once from an installed game and bundled
+with wc3files; a tile the game has no texture for is grey. Water is tinted with the tileset's minimap water colour, and trees and
 the other destructables and doodads that show on the minimap in a colour of
 their own are a dot of it; a custom object takes its base object's colour.
 Cliffs, terrain lighting and models are not drawn.
@@ -1247,7 +1283,9 @@ package's JASS and Lua checks.
 The trigger code comes from `war3map.wtg` and `war3map.wct` and is not
 written here: without `--triggers` the map has no triggers, and with it the
 given JASS, which must define `InitCustomTriggers`, goes where the editor puts
-it. The duration of a sound is the length of its file, which `war3map.w3s`
+it. The triggers it creates (`set gg_trg_... = CreateTrigger(  )`) are declared
+in `globals`, and when it defines `RunInitializationTriggers`, `main` calls it.
+The duration of a sound is the length of its file, which `war3map.w3s`
 does not keep, so `SetSoundDuration` is not written.
 
 ## Scripts and triggers

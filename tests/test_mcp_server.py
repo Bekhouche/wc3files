@@ -332,6 +332,34 @@ class TestMcpServer(unittest.TestCase):
         self.assertEqual(content['changed_members'], ['war3mapMap.blp', 'war3mapPreview.tga'])
         self.assertFalse(content['game_colours'])
 
+    def test_create_map(self):
+        # A new map written through the server, and refused over an existing file (#491).
+        from wc3files.mcp import build_server
+        writable = build_server([self.root], allow_write=True)
+        target = os.path.join(self.root, 'created.w3x')
+        self.addCleanup(lambda: os.path.exists(target) and os.remove(target))
+
+        async def go():
+            async with Client(writable) as client:
+                tools = {t.name: t for t in (await client.list_tools()).tools}
+                result = await client.call_tool('create_map', {
+                    'path': 'created.w3x', 'width': 96, 'tileset': 'A',
+                    'players': [{'race': 'human'}, {'race': 'orc', 'controller': 'computer',
+                                                    'start': [512, 0]}]})
+                again = await client.call_tool('create_map', {'path': 'created.w3x'})
+                return tools, result, again
+        tools, result, again = _run(go())
+        self.assertTrue(tools['create_map'].annotations.destructive_hint)
+        self.assertFalse(result.is_error, result.content)
+        content = result.structured_content
+        self.assertEqual(content['size'], [96, 64])
+        self.assertEqual(content['playable'], [84, 52])
+        self.assertIn('war3map.j', content['members'])
+        self.assertEqual(content['players'][1],
+                         {'race': 'orc', 'controller': 'computer', 'start': [512.0, 0.0]})
+        self.assertTrue(again.is_error)
+        self.assertIn('overwrite', again.content[0].text)
+
     def test_add_ui(self):
         # A layout through the server adds its trigger; a broken one is an
         # error with the check's message (#471).

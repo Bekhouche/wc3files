@@ -59,6 +59,8 @@ _WRITES = ('Writes a new map, <name>.edited.w3x beside the source unless out '
            'names another path under the roots, and reads it back to check it; '
            'the source changes only when out is the source. A protected map is '
            'refused. The result names the map written.')
+_CREATES = ('Writes a new map at path, under the roots, and reads it back to check it; '
+            'an existing file there is replaced only with overwrite.')
 _OUT = ('The map to write, under the roots. Empty writes <name>.edited.w3x '
         'beside the source; giving the source itself overwrites it.')
 
@@ -85,7 +87,7 @@ def build_server(folders, allow_write=False, game=None):
     server = MCPServer('wc3files', version=__version__,
                        instructions=INSTRUCTIONS + (WRITE_INSTRUCTIONS if allow_write else ''))
 
-    def tool(title, writes=False):
+    def tool(title, writes=False, notice=None):
         """Register a tool. Every tool is closed-world: it touches files
         under the roots and nothing else. A reading tool is read-only and
         its description ends with _READ_ONLY; an edit tool is neither
@@ -103,7 +105,7 @@ def build_server(folders, allow_write=False, game=None):
                 except (ValueError, OSError) as exc:
                     raise ToolError(str(exc)) from exc
             description = (' '.join(function.__doc__.split()) + ' '
-                           + (_WRITES if writes else _READ_ONLY))
+                           + (notice or (_WRITES if writes else _READ_ONLY)))
             return server.tool(title=title, description=description,
                                annotations=ToolAnnotations(
                                    title=title, readOnlyHint=not writes,
@@ -267,7 +269,8 @@ def build_server(folders, allow_write=False, game=None):
                 'lobby picture, war3mapPreview.tga, else the minimap).'))] = 'minimap',
             render: Annotated[bool, Field(description=(
                 "Draw the minimap from the terrain even when the map has its own: "
-                'ground in grey, water in blue, trees and doodads as dots.'))] = False,
+                'ground in its tileset colours, water tinted, trees and doodads as '
+                'dots.'))] = False,
     ) -> list[TextContent | Image]:
         """Show a map as a PNG image: its minimap or its lobby preview, as
         the map has them, or a minimap drawn from the terrain when the map
@@ -645,6 +648,38 @@ def build_server(folders, allow_write=False, game=None):
         anything is written."""
         return _edits.apply_translation(roots, path, translations, out)
 
+    @tool('Create a new map', writes=True, notice=_CREATES)
+    def create_map(
+            path: Annotated[str, Field(description=(
+                'The .w3x to write, under the roots. ' + _PATH))],
+            width: Annotated[int, Field(description=(
+                'The whole map in tiles, 64 to 480 in steps of 32.'))] = 64,
+            height: Annotated[int, Field(description=(
+                'The whole map in tiles, 64 to 480 in steps of 32.'))] = 64,
+            tileset: Annotated[str, Field(description=(
+                'The tileset letter: A B C D F G I J K L N O Q V W X Y Z (L is '
+                'Lordaeron Summer).'))] = 'L',
+            ground: Annotated[str, Field(description=(
+                "The ground tile, such as Lgrs; empty takes the tileset's first."))] = '',
+            ground_height: Annotated[float, Field(description=(
+                'The height of the ground in game units.'))] = 0.0,
+            players: Annotated[list[R.NewMapPlayer], Field(description=(
+                'The players, in order; empty gives two selectable players.'))] = [],
+            name: str = 'Just another Warcraft III map',
+            author: str = 'Unknown',
+            description: str = 'Nondescript',
+            overwrite: Annotated[bool, Field(description=(
+                'Replace a file that already exists at path.'))] = False,
+    ) -> R.CreateMapResult:
+        """Create a new melee map as the World Editor makes one: flat ground of one
+        tile, the editor's margins and camera bounds, a start location for each
+        player, the Melee Initialization trigger, and every file the editor
+        writes (script, pathing, shadows, minimap, preview icons, strings), as
+        wc3files new-map does. The map loads in the game and opens in the
+        editor."""
+        return _edits.create_map(roots, path, width, height, tileset, ground, ground_height,
+                                 players, name, author, description, overwrite)
+
     @tool("Update a map's minimap and preview", writes=True)
     def update_minimap(
             path: MapPath,
@@ -659,8 +694,9 @@ def build_server(folders, allow_write=False, game=None):
         doodads and preview icons, as wc3files minimap and map-preview do,
         so they match the map after its terrain or placed objects changed.
         The ground takes the tileset colours of the installed game when the
-        server was started with --game; without it the ground is grey and
-        the icons plain squares, and notes says so. map_image shows the
+        server was started with --game; without it the ground takes the
+        colours bundled with wc3files and the icons are plain squares, and
+        notes says so. map_image shows the
         result."""
         return _edits.update_minimap(roots, path, parts, icons, installed, out)
 

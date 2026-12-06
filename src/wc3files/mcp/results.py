@@ -695,13 +695,32 @@ class AddUiResult(EditResult):
 MinimapPart = Literal['minimap', 'preview']
 
 
+class NewMapPlayer(TypedDict, total=False):
+    race: Annotated[str, Field(description=(
+        'selectable (the default), human, orc, undead or nightelf.'))]
+    controller: Annotated[str, Field(description='user (the default) or computer.')]
+    start: Annotated[list[float], Field(description=(
+        'The start location [x, y] in game units; spread on the map when left out.'))]
+    name: str
+
+
+class CreateMapResult(TypedDict):
+    path: Annotated[str, Field(description='The map written.')]
+    members: Annotated[list[str], Field(description='The files in the map.')]
+    size: Annotated[list[int], Field(description='Width and height in tiles.')]
+    playable: Annotated[list[int], Field(description='The playable area in tiles.')]
+    tileset: str
+    players: Annotated[list[NewMapPlayer], Field(description=(
+        'Each player with its race, controller and start location.'))]
+
+
 class UpdateMinimapResult(EditResult):
     parts: Annotated[list[str], Field(description='The images written.')]
     notes: Annotated[list[str], Field(description=(
         'Where each image came from, and what was left plain without the installed game.'))]
     game_colours: Annotated[bool, Field(description=(
         "True when the installed game gave the tileset colours and icons; false when the "
-        'ground is grey and the icons plain squares.'))]
+        'ground takes the bundled colours and the icons are plain squares.'))]
 
 
 class ApplyTranslationResult(EditResult):

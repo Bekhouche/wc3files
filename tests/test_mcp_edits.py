@@ -551,7 +551,7 @@ class TestUpdateMinimap(EditTestCase):
         self.assertEqual(result['parts'], ['minimap', 'preview'])
         self.assertEqual(result['changed_members'], ['war3mapMap.blp', 'war3mapPreview.tga'])
         self.assertFalse(result['game_colours'])
-        self.assertIn('ground in grey', result['notes'][0])
+        self.assertIn('bundled tileset colours', result['notes'][0])
         self.assertTrue(result['notes'][1].endswith('as plain squares (no --game)'))
         written = E._read_files(os.path.join(self.root, 'drawn.w3x'))
         minimap, preview = BlpFile(), TgaFile()

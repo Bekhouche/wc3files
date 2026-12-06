@@ -124,6 +124,21 @@ def render_minimap(terrain, info, doodads=(), tile_colours=None, water=None,
     return bytes(out)
 
 
+def bundled_colours(terrain):
+    """(tile colours, water tint) for `terrain` from minimap_colours.json:
+    what GameMinimapColours reads from the game, taken once from an installed
+    game and bundled, for a minimap drawn without the game (#490)."""
+    import json
+    import os
+    with open(os.path.join(os.path.dirname(__file__), 'minimap_colours.json'),
+              encoding='utf-8') as handle:
+        table = json.load(handle)
+    tiles = {code: tuple(table['tiles'][code]) for code in terrain['ground_tilesets']
+             if code in table['tiles']}
+    water = table['water'].get(terrain['main_tileset'])
+    return tiles, ((tuple(water[0]), water[1]) if water else None)
+
+
 def minimap_blp(rgba, size=SIZE, quality=QUALITY):
     """The minimap as war3mapMap.blp bytes: JPEG, one mip, as the editor writes."""
     return BlpFile.from_rgba(size, size, rgba, alpha=False, compression='jpeg',

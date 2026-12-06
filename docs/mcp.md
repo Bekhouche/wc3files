@@ -29,7 +29,8 @@ wc3files-mcp --root D:/Maps --root "C:/Users/me/Documents/Warcraft III/BattleNet
 
 `--game` gives the installed Warcraft III (1.32 or later, the folder with
 `.build.info`): the `game_` tools read its files, and `map_image` draws a
-minimap in its tileset colours. Without it, those tools say so.
+minimap in the colours of its textures. Without it, those tools say so, and
+the minimap takes the colours bundled with wc3files.
 
 ```bash
 wc3files-mcp --root D:/Maps --game "C:/Program Files/Warcraft III"
@@ -119,7 +120,7 @@ and [MCP Rush](https://mcprush.com/bekhouche/wc3files-mcp).
 | `trigger_text(path, name, names_only)` | GUI triggers as the World Editor shows them; `names_only` lists the trigger names first, which is the way to start on a large map |
 | `script_to_triggers(path, name, names_only)` | GUI triggers recovered from the JASS the World Editor generated, as `wc3files script-to-triggers` gives them, for a map whose `war3map.wtg` was stripped. Each trigger comes as the World Editor shows it, with how many of its events, conditions and actions were recovered and the script lines kept as custom script. The GUI variables come too. Categories and triggers written as custom text do not survive into the script, and Lua maps are not covered. The recovered triggers are not written back into a map |
 | `check_script(path)` | JASS or Lua findings for the map's script, as `wc3files jass --check` reports them |
-| `map_image(path, kind, render)` | A picture of the map as a PNG image, which the assistant sees: the map's own minimap (`war3mapMap.blp`) or lobby preview (`war3mapPreview.tga`, else the minimap), or a minimap drawn from the terrain when the map has none or `render` asks for it, with water, trees and doodads, the ground in the game's tileset colours with `--game` and grey without. A text part names the source. It returns an image, so it has no output schema |
+| `map_image(path, kind, render)` | A picture of the map as a PNG image, which the assistant sees: the map's own minimap (`war3mapMap.blp`) or lobby preview (`war3mapPreview.tga`, else the minimap), or a minimap drawn from the terrain when the map has none or `render` asks for it, with water, trees and doodads, the ground in the game's tileset colours, from `--game` or else bundled. A text part names the source. It returns an image, so it has no output schema |
 | `game_files(pattern, limit)` | Files of the installed game (`--game`) whose path contains the text, or matches a pattern with `*` and `?`, with their size and locale, such as `War3.w3mod:Units/UnitData.slk` |
 | `game_file(path)` | One file of the installed game: a table or object file as data, a model's name, sequences and textures, or a text file as text |
 | `game_image(path)` | A texture of the installed game (`.blp`, `.dds`, `.tga`), such as an icon, as a PNG image |
@@ -172,7 +173,9 @@ client cannot call them. With it:
 - a protected map is refused, and so is any change that cannot be applied
   exactly, before anything is written;
 - the edit tools are annotated as writing and destructive (since `out` may
-  be the source), and every reading tool stays read-only.
+  be the source), and every reading tool stays read-only;
+- `create_map` has no source: it writes a new map at `path`, and replaces a
+  file there only with `overwrite`.
 
 Close the map in the World Editor before editing it, and open the written
 map to see the changes.
@@ -185,7 +188,8 @@ map to see the changes.
 | `edit_script(path, code, init_function, replace, out)` | Adds JASS or Lua code to the map script, before `main`, and with `init_function` a call to it at the top of `main` (after its `local` lines in JASS). A JASS `globals` block in the code is merged into the script's own. With `replace` the code replaces the script and needs its own `main` and `config`. The edited script is parsed and checked as `check_script` does, and refused if it has an issue the original did not have. The World Editor rebuilds the script from the triggers when it saves the map, which drops code added here |
 | `import_file(path, member, source, out)` | Adds a file to the map, or replaces one, and lists it in war3map.imp so the World Editor keeps it. A new entry takes the flags the map's other entries use most, or 13, which 42,786 of the 48,487 entries in the corpus maps use. Map data files and the script are refused |
 | `apply_translation(path, translations, out)` | Writes translated texts by the keys `map_translation` gives (`{"w3u/h000/Name": "Fantassin"}`): into war3map.wts for the strings kept there, or into the object data and map info for text kept inline. A key the map does not have refuses the call before anything is written |
-| `update_minimap(path, parts, icons, out)` | Writes the map's minimap (`war3mapMap.blp`, drawn from the terrain and doodads, as `wc3files minimap` does) and its lobby preview (`war3mapPreview.tga`, the minimap with the icons of war3map.mmp, as `wc3files map-preview` does), or one of them. With `--game` the ground takes the tileset colours of the installed game; without it the ground is grey and the icons plain squares, and `notes` says so |
+| `create_map(path, width, height, tileset, ground, ground_height, players, name, author, description, overwrite)` | Writes a new melee map as `wc3files new-map` does: flat ground of one tile, the World Editor's margins and camera bounds, a start location for each player (`race`, `controller`, `start`, `name`), the Melee Initialization trigger and every file the editor writes. The result lists the files, the size, the playable area and each player's start |
+| `update_minimap(path, parts, icons, out)` | Writes the map's minimap (`war3mapMap.blp`, drawn from the terrain and doodads, as `wc3files minimap` does) and its lobby preview (`war3mapPreview.tga`, the minimap with the icons of war3map.mmp, as `wc3files map-preview` does), or one of them. With `--game` the ground takes the tileset colours of the installed game; without it the ground takes the colours bundled with wc3files and the icons are plain squares, and `notes` says so |
 | `add_ui(path, layout, trigger_name, function, toc, out)` | Adds the frames of a UI layout to the map as a custom-text trigger, as `wc3files ui-build --map` does. `layout` is the JSON of a layout ([ui.md](ui.md)) or the text of an `.fdf`. The layout is checked first, and a problem refuses the call before anything is written; `warnings` lists what is legal but usually a mistake. The code is in the map's script language and runs once the map is saved in the World Editor |
 | `add_locale_tables(path, tables, dry_run, out)` | Writes a string table for each locale, as `wc3files map-translate locales` does: `_Locales\<locale>.w3mod\war3map.wts`, listed in war3map.imp, so the game shows each player the texts of their own language. `tables` gives `{locale: {key: text}}` with the keys `map_translation` gives; a key not given keeps the map's text in that table, and a key the map does not have refuses the call. Inline texts are moved into war3map.wts first. The report gives, per locale, the strings written and the empty ones. `dry_run` only reports |
 | `convert_map(path, mode, dry_run, out)` | Moves the whole map between Obj mode (object data in war3map.w3u and the other object files) and Slk mode (the SLK tables the game reads), as `wc3files slk` and `wc3files obj` do. An object file is converted only when the tables bring every field back as it was, and kept otherwise; `files` says what was done with each, and `added`, `removed` and `changed` list the members. `dry_run` only reports |

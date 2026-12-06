@@ -881,6 +881,36 @@ def apply_translation(roots, path, translations, out=''):
     return plain(result)
 
 
+# ---- create_map -----------------------------------------------------------
+
+def create_map(roots, path, width=64, height=64, tileset='L', ground='', ground_height=0.0,
+               players=(), name='Just another Warcraft III map', author='Unknown',
+               description='Nondescript', overwrite=False):
+    """A new melee map written at `path`, as `wc3files new-map` writes it (#491)."""
+    from wc3files.w3x.new_map import MARGINS, new_map
+    target = roots.resolve(path)
+    if not target.lower().endswith('.w3x'):
+        raise ValueError(f'path must end in .w3x: {target}')
+    if os.path.exists(target) and not overwrite:
+        raise ValueError(f'{target} exists; set overwrite to replace it')
+    players = [dict(p) for p in players] or [{}, {}]
+    files = new_map(width=width, height=height, tileset=tileset, ground=ground or None,
+                    ground_height=ground_height, players=players, name=name, author=author,
+                    description=description)
+    commit(target, files, files, target)
+    from wc3files.w3i import W3iFile
+    info = W3iFile()
+    info.read(files['war3map.w3i'])
+    races = {0: 'selectable', 1: 'human', 2: 'orc', 3: 'undead', 4: 'nightelf'}
+    return plain({'path': target, 'members': sorted(files), 'size': [width, height],
+                  'playable': [width - MARGINS[0] - MARGINS[1], height - MARGINS[2] - MARGINS[3]],
+                  'tileset': tileset,
+                  'players': [{'race': races[p['race']],
+                               'controller': 'computer' if p['type'] == 2 else 'user',
+                               'start': [p['start_x'], p['start_y']]}
+                              for p in info.get_data()['players']]})
+
+
 # ---- update_minimap -------------------------------------------------------
 
 MINIMAP_PARTS = ('minimap', 'preview')
@@ -891,8 +921,9 @@ def update_minimap(roots, path, parts=MINIMAP_PARTS, icons=True, game=None, out=
     doodads, as `wc3files minimap` does) and its lobby preview
     (war3mapPreview.tga, the minimap with the war3map.mmp icons, as
     `wc3files map-preview` does), or one of them (#472). Without the
-    installed game (`game`, the server's --game) the ground is grey and the
-    icons plain squares; `notes` says so."""
+    installed game (`game`, the server's --game) the ground takes the
+    colours bundled with wc3files and the icons are plain squares; `notes`
+    says so."""
     from wc3files.img import BlpFile
     from wc3files.w3e.minimap import minimap_blp
     from wc3files.w3x.preview import draw_icons, fit, game_icons, preview_tga

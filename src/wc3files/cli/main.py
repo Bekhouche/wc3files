@@ -1322,6 +1322,34 @@ def _cmd_shadow_compute(args):
     return 0
 
 
+def _cmd_new_map(args):
+    """A new melee map from a few settings (#491)."""
+    from wc3files.w3x.new_map import write_new_map
+    try:
+        width, height = (int(n) for n in args.size.lower().split('x'))
+    except ValueError:
+        raise ValueError(f'--size {args.size!r}: give WIDTHxHEIGHT, as 64x64')
+    players = []
+    for entry in args.player or ('selectable', 'selectable'):
+        parts = entry.split(':')
+        player = {'race': parts[0]}
+        if len(parts) > 1 and parts[1]:
+            player['controller'] = parts[1]
+        if len(parts) > 2:
+            try:
+                player['start'] = tuple(float(n) for n in parts[2].split(','))
+            except ValueError:
+                raise ValueError(f'--player {entry!r}: the start location is X,Y')
+        players.append(player)
+    files = write_new_map(args.output, width=width, height=height, tileset=args.tileset,
+                          ground=args.ground, ground_height=args.ground_height,
+                          players=players, name=args.name, author=args.author,
+                          description=args.description, seed=args.seed)
+    print(f'Wrote {args.output}: {width}x{height} tiles, {len(players)} players, '
+          f'{len(files)} files')
+    return 0
+
+
 def _cmd_pathing_compute(args):
     """war3map.wpm computed from the terrain (#489)."""
     from wc3files.w3e import TerrainFile
@@ -1353,8 +1381,8 @@ def _cmd_minimap(args):
     from wc3files.casc import CascStorage
     from wc3files.doo import MapDoodadsFile
     from wc3files.w3e import TerrainFile
-    from wc3files.w3e.minimap import (GameMinimapColours, minimap_blp, object_colours,
-                                      render_minimap)
+    from wc3files.w3e.minimap import (GameMinimapColours, bundled_colours, minimap_blp,
+                                      object_colours, render_minimap)
     from wc3files.w3i import W3iFile
     from wc3files.w3x.modes import archive_files, _find, _write_map
     files = archive_files(_open_map(args.input, args.deep))
@@ -1375,16 +1403,21 @@ def _cmd_minimap(args):
         doo = MapDoodadsFile()
         doo.read(files[doo_key])
         doodads = doo.get_data()['doodads']
-    if not os.path.isdir(os.path.join(args.game, 'Data')):
-        raise ValueError(f'{args.game} is not a CASC install (Warcraft III 1.32 or later)')
-    game = GameMinimapColours(CascStorage().open(args.game))
+    if args.game:
+        if not os.path.isdir(os.path.join(args.game, 'Data')):
+            raise ValueError(f'{args.game} is not a CASC install (Warcraft III 1.32 or later)')
+        game = GameMinimapColours(CascStorage().open(args.game))
+        tiles, water = game.tile_colours(d['ground_tilesets']), game.water_tint(d['main_tileset'])
+        missing = game.missing
+    else:
+        tiles, water = bundled_colours(d)
+        missing = set(d['ground_tilesets']) - set(tiles)
     colours = object_colours()
     for custom, base in _custom_bases(files, ('war3map.w3b', 'war3map.w3d')).items():
         if base in colours and custom not in colours:
             colours[custom] = colours[base]
-    rgba = render_minimap(d, info.get_data(), doodads, game.tile_colours(d['ground_tilesets']),
-                          game.water_tint(d['main_tileset']), colours)
-    for code in sorted(game.missing):
+    rgba = render_minimap(d, info.get_data(), doodads, tiles, water, colours)
+    for code in sorted(missing):
         print(f'no texture for ground tileset {code}; drawn grey')
     lower = args.output.lower()
     if lower.endswith('.png'):
@@ -4079,13 +4112,15 @@ def build_parser():
         'minimap', help="Render a map's minimap (war3mapMap.blp) from its terrain.",
         description=('The playable area, 256 by 256, ground coloured by its tileset '
                      'textures, water tinted, and trees and other objects that show on the '
-                     'minimap as dots. The textures come from the installed game. See '
+                     'minimap as dots. The tile colours come from the installed game, '
+                     'or without --game from the colours bundled with wc3files. See '
                      + _DOCS + '#minimaps.'))
     p_minimap.add_argument('input', help='The .w3x/.w3m map.')
     p_minimap.add_argument('output', help=(
         'A map to write with the new war3mapMap.blp, or a .blp or .png to write it to.'))
-    p_minimap.add_argument('--game', required=True,
-                           help='The Warcraft III install (1.32 or later).')
+    p_minimap.add_argument('--game', help=(
+        'The Warcraft III install (1.32 or later), to average its textures. Without it, '
+        "the bundled colours of the game's tiles are used."))
     p_minimap.add_argument('--quality', type=int, default=40, help=(
         'The JPEG quality of the .blp (default 40, as the World Editor writes it).'))
     p_minimap.add_argument('--deep', action='store_true', help=argparse.SUPPRESS)
@@ -4165,6 +4200,32 @@ def build_parser():
         '(default: a map with no triggers).'))
     p_map_script.add_argument('--deep', action='store_true', help=argparse.SUPPRESS)
     p_map_script.set_defaults(func=_cmd_map_script)
+
+    p_new_map = subparsers.add_parser(
+        'new-map', help='Create a new melee map from a few settings.',
+        description=('A map as the World Editor makes it: flat ground of one tile, the '
+                     "editor's margins and camera bounds, a start location for each player, "
+                     'the Melee Initialization trigger, and every file the editor writes '
+                     '(script, pathing, shadows, minimap, preview icons, strings). See '
+                     + _DOCS + '#new-maps.'))
+    p_new_map.add_argument('output', help='The .w3x to write.')
+    p_new_map.add_argument('--size', default='64x64', help=(
+        'WIDTHxHEIGHT of the whole map in tiles, 64 to 480 in steps of 32 (default 64x64).'))
+    p_new_map.add_argument('--tileset', default='L', help=(
+        'The tileset letter (default L, Lordaeron Summer): A B C D F G I J K L N O Q V W X Y Z.'))
+    p_new_map.add_argument('--ground', help="The ground tile (default: the tileset's first).")
+    p_new_map.add_argument('--ground-height', type=float, default=0.0,
+                           help='The height of the ground in game units (default 0).')
+    p_new_map.add_argument('--player', action='append', metavar='RACE[:CONTROLLER[:X,Y]]', help=(
+        'A player, once per player: race selectable, human, orc, undead or nightelf, '
+        'controller user or computer, and an optional start location. Default: two '
+        'selectable players.'))
+    p_new_map.add_argument('--name', default='Just another Warcraft III map')
+    p_new_map.add_argument('--author', default='Unknown')
+    p_new_map.add_argument('--description', default='Nondescript')
+    p_new_map.add_argument('--seed', type=int, default=0,
+                           help='The seed of the ground variations (default 0).')
+    p_new_map.set_defaults(func=_cmd_new_map)
 
     p_description = subparsers.add_parser(
         'map-description', help='Write a Hive Workshop (BBCode) or Markdown map description.',
