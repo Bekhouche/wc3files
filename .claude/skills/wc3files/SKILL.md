@@ -135,7 +135,9 @@ targets - MPQ is documented well enough to implement natively.
   buildability flags, 4x4 cells per terrain tile). Full read/write.
   `decode_flags`/`encode_flags` name the bits; two of them (`harvestable`,
   `amphibious`) are HiveWE's documented names but not independently confirmed
-  against real data (see TODO.md).
+  against real data (see TODO.md). `wpm/compute.py` (`compute_pathing`, CLI
+  `pathing-compute`) computes it from war3map.w3e as the World Editor does,
+  without the doodad and building pathing textures (#489).
 - `src/wc3files/shd/` - `ShadowMapFile`, war3map.shd (terrain shadow map, boolean
   per cell). No header/version at all - `read(path, width, height)` takes grid
   dimensions from an already-read `w3e`/`wpm` rather than self-describing.

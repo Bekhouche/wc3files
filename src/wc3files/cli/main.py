@@ -1322,6 +1322,26 @@ def _cmd_shadow_compute(args):
     return 0
 
 
+def _cmd_pathing_compute(args):
+    """war3map.wpm computed from the terrain (#489)."""
+    from wc3files.w3e import TerrainFile
+    from wc3files.wpm.compute import compute_pathing
+    from wc3files.w3x.modes import archive_files, _find, _write_map
+    files = archive_files(_open_map(args.input, args.deep))
+    key = _find(files, 'war3map.w3e')
+    if key is None:
+        raise ValueError(f'{args.input} has no war3map.w3e')
+    terrain = TerrainFile()
+    terrain.read(files[key])
+    pathing = compute_pathing(terrain.get_data())
+    cells = pathing.get_data()['cells']
+    files[_find(files, 'war3map.wpm') or 'war3map.wpm'] = pathing.to_bytes()
+    _write_map(files, args.output)
+    blocked = sum(1 for c in cells if c & 0x02)
+    print(f'{blocked} of {len(cells)} cells unwalkable; wrote {args.output}')
+    return 0
+
+
 def _custom_bases(files, names):
     """{custom id: base id} from the map's object data files `names`."""
     from wc3files.w3x.placed_code import custom_bases
@@ -4043,6 +4063,17 @@ def build_parser():
                                   help='The light above the horizon, in degrees (default 30).')
     p_shadow_compute.add_argument('--deep', action='store_true', help=argparse.SUPPRESS)
     p_shadow_compute.set_defaults(func=_cmd_shadow_compute)
+
+    p_pathing_compute = subparsers.add_parser(
+        'pathing-compute', help="Compute a map's pathing map (war3map.wpm) from its terrain.",
+        description=('The pathing the World Editor writes when it saves: boundary, cliffs, '
+                     'shallow and deep water, unbuildable textures and blight. The pathing '
+                     'textures of doodads and buildings are not added. See '
+                     + _DOCS + '#pathing-maps.'))
+    p_pathing_compute.add_argument('input', help='The .w3x/.w3m map.')
+    p_pathing_compute.add_argument('output', help='The map to write.')
+    p_pathing_compute.add_argument('--deep', action='store_true', help=argparse.SUPPRESS)
+    p_pathing_compute.set_defaults(func=_cmd_pathing_compute)
 
     p_minimap = subparsers.add_parser(
         'minimap', help="Render a map's minimap (war3mapMap.blp) from its terrain.",

@@ -1057,6 +1057,37 @@ make it worse than the terrain alone. A map's shadow map is only as fresh as
 the last time its author ran Calculate Shadows, so some of the difference may
 be the maps, not the model. A map of 256 by 256 tiles takes a few seconds.
 
+### Pathing maps
+
+```bash
+wc3files pathing-compute MyMap.w3x Pathed.w3x
+```
+
+`war3map.wpm` holds the pathing of the map: 4 by 4 cells a tile, each with
+the kinds of movement and building it blocks. The World Editor writes it each
+time it saves, from the terrain and from the pathing textures of doodads and
+buildings. `pathing-compute` writes the part that comes from the terrain, for a
+map made or changed outside the editor. The rules were read from the pathing
+maps the editor wrote into the corpus:
+
+- a tile whose bottom-left corner is boundary (the boundary brush, or outside
+  the camera bounds) blocks everything in all its cells;
+- a tile whose corners are not all on one cliff level is a cliff, which blocks
+  walking and building, unless all four corners are ramp corners;
+- any other cell follows its nearest corner. Water at least 567 units deep, in
+  the units `war3map.w3e` stores (`water_level - ground_height - (cliff level -
+  2) * 512`), is deep water, which blocks walking and building; water at least
+  384 deep is shallow water, which blocks building; anything else is ground.
+  Ground blocks building where its texture is unbuildable in the game's
+  `TerrainArt\Terrain.slk` (rocks, bricks, vines), and blight sets its bit.
+
+The doodads and buildings are not added, so their cells come out as the ground
+under them. On the 264 distinct terrains of the corpus, leaving out the cells
+within five tiles of a doodad or a unit, 99.5% of the cells match the editor's
+own pathing map, and all of them on the median map; 230 of the 264 terrains
+match at 99% or more. The misses are mostly maps that bring their own terrain
+table, and cliffs under water.
+
 ### Minimaps
 
 ```bash
