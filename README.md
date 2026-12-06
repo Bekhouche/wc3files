@@ -60,6 +60,9 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 - Read and write region files (.w3r)
 - Manipulate region information in maps
 
+### Game Caches (W3V)
+- Read and write the game caches `SaveGameCache` keeps in a profile's `Campaigns.w3v`
+
 ### Replay Files (W3G)
 - Parse Warcraft III replay files (.w3g)
 - Extract game information, player data, and actions

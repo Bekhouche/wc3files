@@ -151,6 +151,12 @@ targets - MPQ is documented well enough to implement natively.
   is read (`mmd.py`; CLI `replay-mmd`, `replay-actions`). An unfinished
   replay (the `TempReplay.w3g` left after a crash, with no header yet) reads
   up to its last whole block and is written back only unchanged.
+- `src/wc3files/w3v/` - `GameCacheFile`, game caches (#247): the one
+  `Campaigns.w3v` per profile in which the game keeps every cache
+  `SaveGameCache` wrote. Replay-style container (blocks at zlib level 1
+  ended by a sync flush; a finished stream crashed the game). Heroes'
+  items, XP, level, attributes and skills are decoded; the rest of a unit
+  record is kept as bytes. Checked in the game, which reads what it writes.
 - `src/wc3files/desync/` - the desync folders the game writes in
   `Documents\Warcraft III\Errors` (#258): `DesyncReport` (`Desync.txt`),
   `DesyncLog` (the `.log` file: blocks of a category, turn and checksum, each

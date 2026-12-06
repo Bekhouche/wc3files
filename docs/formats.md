@@ -105,6 +105,7 @@ Plus icon authoring: `resize_box`, `resize_nearest`, `composite_over`,
 | `.pkb` `.pkcf` `.pkmm` | `PkbFile`, `PkcfFile`, `PkmmFile` | ✓ | ✓ | Popcorn effect files |
 | `.wai` | `WaiFile` | ✓ | ✓ | AI scripts. The condition tree is not fully pinned down |
 | `.w3g` | `ReplayFile` | ✓ | ✓ | Replays, including W3MMD meta data and player actions; also the unfinished `TempReplay.w3g` of a crash or hang |
+| `.w3v` | `GameCacheFile` | ✓ | ✓ | Game caches: every cache `SaveGameCache` wrote for a profile, in its `Campaigns.w3v`, with their integers, reals, booleans, strings and units. A hero's type, items, XP, level, skill points, attributes and skills are read; the rest of a unit record is kept as bytes. Checked in the game: it reads what this writes |
 
 ## Known limits
 
