@@ -1,5 +1,4 @@
 {
- "source": "Orderon and Orderoff of the *AbilityFunc.txt files of Warcraft III (War3.w3mod:Units), read from a Reforged install with casc-extract",
  "orders": {
   "ACbb": [
    "bloodluston",
@@ -265,5 +264,1773 @@
    "wisphealon",
    "wisphealoff"
   ]
- }
+ },
+ "plain": {
+  "ACad": [
+   "animatedead",
+   ""
+  ],
+  "ACam": [
+   "antimagicshell",
+   ""
+  ],
+  "ACbb": [
+   "bloodlust",
+   ""
+  ],
+  "ACbc": [
+   "breathoffire",
+   ""
+  ],
+  "ACbf": [
+   "breathoffire",
+   ""
+  ],
+  "ACbh": [
+   "bash",
+   ""
+  ],
+  "ACbl": [
+   "bloodlust",
+   ""
+  ],
+  "ACbn": [
+   "banish",
+   ""
+  ],
+  "ACbz": [
+   "blizzard",
+   ""
+  ],
+  "ACc2": [
+   "carrionswarm",
+   ""
+  ],
+  "ACc3": [
+   "carrionswarm",
+   ""
+  ],
+  "ACca": [
+   "carrionswarm",
+   ""
+  ],
+  "ACcb": [
+   "thunderbolt",
+   ""
+  ],
+  "ACch": [
+   "charm",
+   ""
+  ],
+  "ACcl": [
+   "chainlightning",
+   ""
+  ],
+  "ACcn": [
+   "cannibalize",
+   ""
+  ],
+  "ACcv": [
+   "carrionswarm",
+   ""
+  ],
+  "ACdc": [
+   "deathcoil",
+   ""
+  ],
+  "ACds": [
+   "divineshield",
+   "undivineshield"
+  ],
+  "ACdv": [
+   "creepdevour",
+   ""
+  ],
+  "ACen": [
+   "ensnare",
+   ""
+  ],
+  "ACfa": [
+   "frostarmor",
+   ""
+  ],
+  "ACfl": [
+   "forkedlightning",
+   ""
+  ],
+  "ACfn": [
+   "frostnova",
+   ""
+  ],
+  "ACfr": [
+   "forceofnature",
+   ""
+  ],
+  "ACfs": [
+   "flamestrike",
+   ""
+  ],
+  "AChV": [
+   "healingwave",
+   ""
+  ],
+  "AChw": [
+   "healingward",
+   ""
+  ],
+  "AChx": [
+   "hex",
+   ""
+  ],
+  "ACim": [
+   "immolation",
+   "unimmolation"
+  ],
+  "ACls": [
+   "lightningshield",
+   ""
+  ],
+  "ACmf": [
+   "manashield",
+   ""
+  ],
+  "ACmo": [
+   "monsoon",
+   ""
+  ],
+  "ACmp": [
+   "impale",
+   ""
+  ],
+  "ACps": [
+   "possession",
+   ""
+  ],
+  "ACpu": [
+   "purge",
+   ""
+  ],
+  "ACpy": [
+   "polymorph",
+   ""
+  ],
+  "ACr1": [
+   "roar",
+   ""
+  ],
+  "ACrf": [
+   "rainoffire",
+   ""
+  ],
+  "ACrg": [
+   "rainoffire",
+   ""
+  ],
+  "ACro": [
+   "roar",
+   ""
+  ],
+  "ACs7": [
+   "spiritwolf",
+   ""
+  ],
+  "ACs8": [
+   "spiritwolf",
+   ""
+  ],
+  "ACs9": [
+   "spiritwolf",
+   ""
+  ],
+  "ACsa": [
+   "flamingarrows",
+   "unflamingarrows"
+  ],
+  "ACsf": [
+   "spiritwolf",
+   ""
+  ],
+  "ACsh": [
+   "shockwave",
+   ""
+  ],
+  "ACsi": [
+   "silence",
+   ""
+  ],
+  "ACsl": [
+   "sleep",
+   ""
+  ],
+  "ACsp": [
+   "creepsleep",
+   ""
+  ],
+  "ACss": [
+   "shadowstrike",
+   ""
+  ],
+  "ACst": [
+   "shockwave",
+   ""
+  ],
+  "ACt2": [
+   "creepthunderclap",
+   ""
+  ],
+  "ACtb": [
+   "creepthunderbolt",
+   ""
+  ],
+  "ACtc": [
+   "creepthunderclap",
+   ""
+  ],
+  "ACtn": [
+   "Serpentward",
+   ""
+  ],
+  "ACuf": [
+   "unholyfrenzy",
+   ""
+  ],
+  "ACwe": [
+   "waterelemental",
+   ""
+  ],
+  "AEIl": [
+   "metamorphosis",
+   ""
+  ],
+  "AEbl": [
+   "blink",
+   ""
+  ],
+  "AEbu": [
+   "nightelfbuild",
+   ""
+  ],
+  "AEer": [
+   "entanglingroots",
+   ""
+  ],
+  "AEfk": [
+   "fanofknives",
+   ""
+  ],
+  "AEfn": [
+   "forceofnature",
+   ""
+  ],
+  "AEim": [
+   "immolation",
+   "unimmolation"
+  ],
+  "AEmb": [
+   "manaburn",
+   ""
+  ],
+  "AEme": [
+   "metamorphosis",
+   ""
+  ],
+  "AEsb": [
+   "starfall",
+   ""
+  ],
+  "AEsf": [
+   "starfall",
+   ""
+  ],
+  "AEsh": [
+   "shadowstrike",
+   ""
+  ],
+  "AEst": [
+   "scout",
+   ""
+  ],
+  "AEsv": [
+   "spiritofvengeance",
+   ""
+  ],
+  "AEtq": [
+   "tranquility",
+   ""
+  ],
+  "AEvi": [
+   "metamorphosis",
+   ""
+  ],
+  "AFRq": [
+   "channel",
+   ""
+  ],
+  "AFRw": [
+   "channel",
+   ""
+  ],
+  "AGbu": [
+   "nagabuild",
+   ""
+  ],
+  "AHal": [
+   "undeadvengeance",
+   ""
+  ],
+  "AHap": [
+   "apprehendaoe",
+   ""
+  ],
+  "AHav": [
+   "avatar",
+   ""
+  ],
+  "AHb1": [
+   "unyieldingguard",
+   ""
+  ],
+  "AHb2": [
+   "unyieldingguard",
+   ""
+  ],
+  "AHb3": [
+   "unyieldingguard",
+   ""
+  ],
+  "AHbd": [
+   "unyieldingguard",
+   ""
+  ],
+  "AHbh": [
+   "bash",
+   ""
+  ],
+  "AHbn": [
+   "banish",
+   ""
+  ],
+  "AHbu": [
+   "humanbuild",
+   ""
+  ],
+  "AHbz": [
+   "blizzard",
+   ""
+  ],
+  "AHc1": [
+   "valiantcharge",
+   ""
+  ],
+  "AHc2": [
+   "valiantcharge",
+   ""
+  ],
+  "AHc3": [
+   "valiantcharge",
+   ""
+  ],
+  "AHch": [
+   "valiantcharge",
+   ""
+  ],
+  "AHcl": [
+   "cleansingfire",
+   ""
+  ],
+  "AHcr": [
+   "consecration",
+   ""
+  ],
+  "AHct": [
+   "raisethebanner",
+   ""
+  ],
+  "AHds": [
+   "divineshield",
+   "undivineshield"
+  ],
+  "AHe2": [
+   "apprehend",
+   ""
+  ],
+  "AHe3": [
+   "apprehend",
+   ""
+  ],
+  "AHen": [
+   "apprehend",
+   ""
+  ],
+  "AHfa": [
+   "flamingarrows",
+   "unflamingarrows"
+  ],
+  "AHfs": [
+   "flamestrike",
+   ""
+  ],
+  "AHh1": [
+   "headsplitter",
+   ""
+  ],
+  "AHh2": [
+   "headsplitter",
+   ""
+  ],
+  "AHh3": [
+   "headsplitter",
+   ""
+  ],
+  "AHhb": [
+   "holybolt",
+   ""
+  ],
+  "AHhc": [
+   "heroicchallenge",
+   ""
+  ],
+  "AHhr": [
+   "headsplitter",
+   ""
+  ],
+  "AHhs": [
+   "heroicslash",
+   ""
+  ],
+  "AHi1": [
+   "inspirecourage",
+   ""
+  ],
+  "AHi2": [
+   "inspirecourage",
+   ""
+  ],
+  "AHi3": [
+   "inspirecourage",
+   ""
+  ],
+  "AHic": [
+   "inspirecourage",
+   ""
+  ],
+  "AHl1": [
+   "surgeoflight",
+   ""
+  ],
+  "AHl2": [
+   "surgeoflight",
+   ""
+  ],
+  "AHl3": [
+   "surgeoflight",
+   ""
+  ],
+  "AHm1": [
+   "lightsmercy",
+   ""
+  ],
+  "AHm2": [
+   "lightsmercy",
+   ""
+  ],
+  "AHm3": [
+   "lightsmercy",
+   ""
+  ],
+  "AHmc": [
+   "mindcontrol",
+   ""
+  ],
+  "AHmt": [
+   "massteleport",
+   ""
+  ],
+  "AHnt": [
+   "challengingcall",
+   ""
+  ],
+  "AHpb": [
+   "holywrath",
+   ""
+  ],
+  "AHpx": [
+   "summonphoenix",
+   ""
+  ],
+  "AHre": [
+   "resurrection",
+   ""
+  ],
+  "AHs1": [
+   "sweepingstrike",
+   ""
+  ],
+  "AHs2": [
+   "sweepingstrike",
+   ""
+  ],
+  "AHs3": [
+   "sweepingstrike",
+   ""
+  ],
+  "AHsf": [
+   "lightsmercy",
+   ""
+  ],
+  "AHsl": [
+   "surgeoflight",
+   ""
+  ],
+  "AHsw": [
+   "sweepingstrike",
+   ""
+  ],
+  "AHtb": [
+   "thunderbolt",
+   ""
+  ],
+  "AHtc": [
+   "thunderclap",
+   ""
+  ],
+  "AHu1": [
+   "heroicchallenge",
+   ""
+  ],
+  "AHu2": [
+   "heroicchallenge",
+   ""
+  ],
+  "AHu3": [
+   "heroicchallenge",
+   ""
+  ],
+  "AHv1": [
+   "heroicslash",
+   ""
+  ],
+  "AHv2": [
+   "heroicslash",
+   ""
+  ],
+  "AHv3": [
+   "heroicslash",
+   ""
+  ],
+  "AHw1": [
+   "warcry",
+   ""
+  ],
+  "AHw2": [
+   "warcry",
+   ""
+  ],
+  "AHw3": [
+   "warcry",
+   ""
+  ],
+  "AHwc": [
+   "warcry",
+   ""
+  ],
+  "AHwe": [
+   "waterelemental",
+   ""
+  ],
+  "AHz1": [
+   "mindcontrol",
+   ""
+  ],
+  "AHz2": [
+   "mindcontrol",
+   ""
+  ],
+  "AHz3": [
+   "mindcontrol",
+   ""
+  ],
+  "AIan": [
+   "animatedead",
+   ""
+  ],
+  "AIbk": [
+   "blink",
+   ""
+  ],
+  "AIbx": [
+   "bash",
+   ""
+  ],
+  "AIcl": [
+   "chainlightning",
+   ""
+  ],
+  "AIcm": [
+   "spellsteal",
+   ""
+  ],
+  "AIdd": [
+   "defend",
+   ""
+  ],
+  "AIdp": [
+   "deathpact",
+   ""
+  ],
+  "AIdv": [
+   "divineshield",
+   ""
+  ],
+  "AIfg": [
+   "cloudoffog",
+   ""
+  ],
+  "AIhl": [
+   "holybolt",
+   ""
+  ],
+  "AIhm": [
+   "ambush",
+   ""
+  ],
+  "AIhw": [
+   "healingward",
+   ""
+  ],
+  "AIin": [
+   "inferno",
+   ""
+  ],
+  "AIls": [
+   "lightningshield",
+   ""
+  ],
+  "AInd": [
+   "animatedead",
+   ""
+  ],
+  "AIos": [
+   "slow",
+   ""
+  ],
+  "AIpg": [
+   "purge",
+   ""
+  ],
+  "AIps": [
+   "purge",
+   ""
+  ],
+  "AIrr": [
+   "roar",
+   ""
+  ],
+  "AIrs": [
+   "resurrection",
+   ""
+  ],
+  "AIrx": [
+   "resurrection",
+   ""
+  ],
+  "AIse": [
+   "silence",
+   ""
+  ],
+  "AIsh": [
+   "spiritwolf",
+   ""
+  ],
+  "AIsw": [
+   "evileye",
+   ""
+  ],
+  "AIuf": [
+   "unholyfrenzy",
+   ""
+  ],
+  "AIwm": [
+   "wateryminion",
+   ""
+  ],
+  "AIxs": [
+   "antimagicshell",
+   ""
+  ],
+  "ANav": [
+   "avatar",
+   ""
+  ],
+  "ANb2": [
+   "bash",
+   ""
+  ],
+  "ANbf": [
+   "breathoffire",
+   ""
+  ],
+  "ANbh": [
+   "bash",
+   ""
+  ],
+  "ANbl": [
+   "blink",
+   ""
+  ],
+  "ANbr": [
+   "battleroar",
+   ""
+  ],
+  "ANbs": [
+   "blackarrow",
+   ""
+  ],
+  "ANbu": [
+   "build",
+   ""
+  ],
+  "ANc1": [
+   "clusterrockets",
+   ""
+  ],
+  "ANc2": [
+   "clusterrockets",
+   ""
+  ],
+  "ANc3": [
+   "clusterrockets",
+   ""
+  ],
+  "ANcf": [
+   "breathoffire",
+   ""
+  ],
+  "ANch": [
+   "charm",
+   ""
+  ],
+  "ANcl": [
+   "channel",
+   ""
+  ],
+  "ANcp": [
+   "righteousfury",
+   ""
+  ],
+  "ANcs": [
+   "clusterrockets",
+   ""
+  ],
+  "ANd1": [
+   "demolish",
+   ""
+  ],
+  "ANd2": [
+   "demolish",
+   ""
+  ],
+  "ANd3": [
+   "demolish",
+   ""
+  ],
+  "ANdc": [
+   "darkconversion",
+   ""
+  ],
+  "ANde": [
+   "demolish",
+   ""
+  ],
+  "ANdh": [
+   "drunkenhaze",
+   ""
+  ],
+  "ANdo": [
+   "doom",
+   ""
+  ],
+  "ANef": [
+   "elementalfury",
+   ""
+  ],
+  "ANeg": [
+   "engineeringupgrade",
+   ""
+  ],
+  "ANen": [
+   "ensnare",
+   ""
+  ],
+  "ANfl": [
+   "forkedlightning",
+   ""
+  ],
+  "ANfs": [
+   "flamestrike",
+   ""
+  ],
+  "ANg1": [
+   "robogoblin",
+   "unrobogoblin"
+  ],
+  "ANg2": [
+   "robogoblin",
+   "unrobogoblin"
+  ],
+  "ANg3": [
+   "robogoblin",
+   "unrobogoblin"
+  ],
+  "ANha": [
+   "harvest",
+   ""
+  ],
+  "ANhs": [
+   "healingspray",
+   ""
+  ],
+  "ANht": [
+   "howlofterror",
+   ""
+  ],
+  "ANhw": [
+   "healingwave",
+   ""
+  ],
+  "ANhx": [
+   "hex",
+   ""
+  ],
+  "ANin": [
+   "inferno",
+   ""
+  ],
+  "ANmo": [
+   "monsoon",
+   ""
+  ],
+  "ANmr": [
+   "mindrot",
+   ""
+  ],
+  "ANrf": [
+   "rainoffire",
+   ""
+  ],
+  "ANrg": [
+   "robogoblin",
+   "unrobogoblin"
+  ],
+  "ANs1": [
+   "summonfactory",
+   ""
+  ],
+  "ANs2": [
+   "summonfactory",
+   ""
+  ],
+  "ANs3": [
+   "summonfactory",
+   ""
+  ],
+  "ANsb": [
+   "thunderbolt",
+   ""
+  ],
+  "ANsg": [
+   "summongrizzly",
+   ""
+  ],
+  "ANsh": [
+   "shockwave",
+   ""
+  ],
+  "ANsi": [
+   "silence",
+   ""
+  ],
+  "ANsl": [
+   "soulpreservation",
+   ""
+  ],
+  "ANsq": [
+   "summonquillbeast",
+   ""
+  ],
+  "ANst": [
+   "stampede",
+   ""
+  ],
+  "ANsw": [
+   "summonwareagle",
+   ""
+  ],
+  "ANsy": [
+   "summonfactory",
+   ""
+  ],
+  "ANt2": [
+   "Thornyshield",
+   ""
+  ],
+  "ANta": [
+   "taunt",
+   ""
+  ],
+  "ANth": [
+   "Thornyshield",
+   "Unthornyshield"
+  ],
+  "ANto": [
+   "tornado",
+   ""
+  ],
+  "ANwk": [
+   "windwalk",
+   ""
+  ],
+  "ANwm": [
+   "wateryminion",
+   ""
+  ],
+  "AObu": [
+   "orcbuild",
+   ""
+  ],
+  "AOcl": [
+   "chainlightning",
+   ""
+  ],
+  "AOeq": [
+   "earthquake",
+   ""
+  ],
+  "AOfs": [
+   "farsight",
+   ""
+  ],
+  "AOhw": [
+   "healingwave",
+   ""
+  ],
+  "AOhx": [
+   "hex",
+   ""
+  ],
+  "AOls": [
+   "Locustswarm",
+   ""
+  ],
+  "AOmi": [
+   "mirrorimage",
+   ""
+  ],
+  "AOs2": [
+   "shockwave",
+   ""
+  ],
+  "AOsf": [
+   "spiritwolf",
+   ""
+  ],
+  "AOsh": [
+   "shockwave",
+   ""
+  ],
+  "AOsw": [
+   "ward",
+   ""
+  ],
+  "AOvd": [
+   "voodoo",
+   ""
+  ],
+  "AOw2": [
+   "stomp",
+   ""
+  ],
+  "AOwk": [
+   "windwalk",
+   ""
+  ],
+  "AOws": [
+   "stomp",
+   ""
+  ],
+  "AOww": [
+   "whirlwind",
+   ""
+  ],
+  "APrl": [
+   "resurrection",
+   ""
+  ],
+  "APrr": [
+   "resurrection",
+   ""
+  ],
+  "APwt": [
+   "evileye",
+   ""
+  ],
+  "AUa2": [
+   "animatedead",
+   ""
+  ],
+  "AUan": [
+   "animatedead",
+   ""
+  ],
+  "AUb1": [
+   "unyieldingguard",
+   ""
+  ],
+  "AUb2": [
+   "unyieldingguard",
+   ""
+  ],
+  "AUb3": [
+   "unyieldingguard",
+   ""
+  ],
+  "AUbd": [
+   "unyieldingguard",
+   ""
+  ],
+  "AUbr": [
+   "batteringram",
+   ""
+  ],
+  "AUbu": [
+   "undeadbuild",
+   ""
+  ],
+  "AUcs": [
+   "carrionswarm",
+   ""
+  ],
+  "AUdc": [
+   "deathcoil",
+   ""
+  ],
+  "AUdd": [
+   "deathanddecay",
+   ""
+  ],
+  "AUdp": [
+   "deathpact",
+   ""
+  ],
+  "AUdr": [
+   "darkritual",
+   ""
+  ],
+  "AUds": [
+   "darksummoning",
+   ""
+  ],
+  "AUfa": [
+   "frostarmor",
+   ""
+  ],
+  "AUfn": [
+   "frostnova",
+   ""
+  ],
+  "AUi1": [
+   "Locustswarm",
+   ""
+  ],
+  "AUi2": [
+   "Locustswarm",
+   ""
+  ],
+  "AUi3": [
+   "Locustswarm",
+   ""
+  ],
+  "AUim": [
+   "impale",
+   ""
+  ],
+  "AUin": [
+   "inferno",
+   ""
+  ],
+  "AUls": [
+   "Locustswarm",
+   ""
+  ],
+  "AUr1": [
+   "batteringram",
+   ""
+  ],
+  "AUr2": [
+   "batteringram",
+   ""
+  ],
+  "AUr3": [
+   "batteringram",
+   ""
+  ],
+  "AUs1": [
+   "relentlesscleave",
+   ""
+  ],
+  "AUs2": [
+   "relentlesscleave",
+   ""
+  ],
+  "AUs3": [
+   "relentlesscleave",
+   ""
+  ],
+  "AUsl": [
+   "sleep",
+   ""
+  ],
+  "AUsw": [
+   "relentlesscleave",
+   ""
+  ],
+  "AUv1": [
+   "grimconviction",
+   ""
+  ],
+  "AUv2": [
+   "grimconviction",
+   ""
+  ],
+  "AUv3": [
+   "grimconviction",
+   ""
+  ],
+  "AUvg": [
+   "grimconviction",
+   ""
+  ],
+  "AUwc": [
+   "Locustswarm",
+   ""
+  ],
+  "Aabs": [
+   "absorbmana",
+   ""
+  ],
+  "Aagt": [
+   "channel",
+   ""
+  ],
+  "Aaha": [
+   "harvest",
+   ""
+  ],
+  "Aam2": [
+   "antimagicshell",
+   ""
+  ],
+  "Aami": [
+   "antimagicshell",
+   ""
+  ],
+  "Aamk": [
+   "attributemodskill",
+   ""
+  ],
+  "Aaml": [
+   "attributemodskill",
+   ""
+  ],
+  "Aams": [
+   "antimagicshell",
+   ""
+  ],
+  "Aave": [
+   "sphinxform",
+   "unsphinxform"
+  ],
+  "Aawa": [
+   "awaken",
+   ""
+  ],
+  "Abdf": [
+   "channel",
+   ""
+  ],
+  "Ablo": [
+   "bloodlust",
+   ""
+  ],
+  "Abos": [
+   "channel",
+   ""
+  ],
+  "Abrf": [
+   "bearform",
+   "unbearform"
+  ],
+  "Absk": [
+   "berserk",
+   ""
+  ],
+  "Abtl": [
+   "battlestations",
+   ""
+  ],
+  "Abu2": [
+   "burrow",
+   "unburrow"
+  ],
+  "Abu3": [
+   "burrow",
+   "unburrow"
+  ],
+  "Abu5": [
+   "burrow",
+   "unburrow"
+  ],
+  "Abur": [
+   "burrow",
+   "unburrow"
+  ],
+  "Acan": [
+   "cannibalize",
+   ""
+  ],
+  "Acdh": [
+   "drunkenhaze",
+   ""
+  ],
+  "Acef": [
+   "elementalfury",
+   ""
+  ],
+  "Acht": [
+   "howlofterror",
+   ""
+  ],
+  "Aclf": [
+   "cloudoffog",
+   ""
+  ],
+  "Acmg": [
+   "controlmagic",
+   ""
+  ],
+  "Acn2": [
+   "cannibalize",
+   ""
+  ],
+  "Acor": [
+   "corrosivebreath",
+   ""
+  ],
+  "Acpf": [
+   "corporealform",
+   "uncorporealform"
+  ],
+  "Adbw": [
+   "channel",
+   ""
+  ],
+  "Adec": [
+   "decouple",
+   ""
+  ],
+  "Adef": [
+   "defend",
+   "undefend"
+  ],
+  "Adev": [
+   "devour",
+   ""
+  ],
+  "Adis": [
+   "dispel",
+   ""
+  ],
+  "Adri": [
+   "unload",
+   ""
+  ],
+  "Adro": [
+   "unload",
+   ""
+  ],
+  "Adsm": [
+   "dispel",
+   ""
+  ],
+  "Adtn": [
+   "detonate",
+   ""
+  ],
+  "Aeat": [
+   "eattree",
+   ""
+  ],
+  "Aefr": [
+   "channel",
+   ""
+  ],
+  "Aenr": [
+   "entanglingroots",
+   ""
+  ],
+  "Aens": [
+   "ensnare",
+   ""
+  ],
+  "Aent": [
+   "entangle",
+   ""
+  ],
+  "Aenw": [
+   "entanglingroots",
+   ""
+  ],
+  "Aes1": [
+   "channel",
+   ""
+  ],
+  "Aesn": [
+   "sentinel",
+   ""
+  ],
+  "Aesq": [
+   "channel",
+   ""
+  ],
+  "Aesr": [
+   "sentinel",
+   ""
+  ],
+  "Aetf": [
+   "etherealform",
+   "unetherealform"
+  ],
+  "Aeye": [
+   "evileye",
+   ""
+  ],
+  "Afhs": [
+   "healingspray",
+   ""
+  ],
+  "Afla": [
+   "flare",
+   ""
+  ],
+  "Afoa": [
+   "channel",
+   ""
+  ],
+  "Afrz": [
+   "freezingbreath",
+   ""
+  ],
+  "Afuf": [
+   "unholyfrenzy",
+   ""
+  ],
+  "Afzy": [
+   "frenzy",
+   ""
+  ],
+  "Agra": [
+   "grabtree",
+   ""
+  ],
+  "Agsh": [
+   "channel",
+   ""
+  ],
+  "Ahar": [
+   "harvest",
+   ""
+  ],
+  "Ahid": [
+   "ambush",
+   ""
+  ],
+  "Ahnl": [
+   "roar",
+   ""
+  ],
+  "Ahr2": [
+   "harvest",
+   ""
+  ],
+  "Ahr3": [
+   "harvest",
+   ""
+  ],
+  "Ahrl": [
+   "harvest",
+   ""
+  ],
+  "Ahtk": [
+   "channel",
+   ""
+  ],
+  "Ahwd": [
+   "healingward",
+   ""
+  ],
+  "Aivs": [
+   "invisibility",
+   ""
+  ],
+  "Alam": [
+   "sacrifice",
+   ""
+  ],
+  "Alfq": [
+   "channel",
+   ""
+  ],
+  "Almf": [
+   "channel",
+   ""
+  ],
+  "Aloa": [
+   "load",
+   ""
+  ],
+  "Alsh": [
+   "lightningshield",
+   ""
+  ],
+  "Amb2": [
+   "recharge",
+   ""
+  ],
+  "Ambb": [
+   "manaburn",
+   ""
+  ],
+  "Ambd": [
+   "manaburn",
+   ""
+  ],
+  "Ambt": [
+   "recharge",
+   ""
+  ],
+  "Amdf": [
+   "magicdefense",
+   "magicundefense"
+  ],
+  "Amed": [
+   "unloadcorpse",
+   ""
+  ],
+  "Amel": [
+   "loadcorpse",
+   ""
+  ],
+  "Amfl": [
+   "manaflareon",
+   "manaflareoff"
+  ],
+  "Amfs": [
+   "channel",
+   ""
+  ],
+  "Amic": [
+   "townbellon",
+   "townbelloff"
+  ],
+  "Amil": [
+   "militia",
+   "militiaoff"
+  ],
+  "Amls": [
+   "magicleash",
+   ""
+  ],
+  "Amnb": [
+   "manaburn",
+   ""
+  ],
+  "Amou": [
+   "mount",
+   "dismount"
+  ],
+  "Ampb": [
+   "channel",
+   ""
+  ],
+  "Amrf": [
+   "ravenform",
+   "unravenform"
+  ],
+  "Aomb": [
+   "bloodlust",
+   ""
+  ],
+  "Apg2": [
+   "purge",
+   ""
+  ],
+  "Aply": [
+   "polymorph",
+   ""
+  ],
+  "Apoa": [
+   "channel",
+   ""
+  ],
+  "Apos": [
+   "possession",
+   ""
+  ],
+  "Aprg": [
+   "purge",
+   ""
+  ],
+  "Aps2": [
+   "possession",
+   ""
+  ],
+  "Aque": [
+   "revive",
+   ""
+  ],
+  "Ara2": [
+   "roar",
+   ""
+  ],
+  "Arav": [
+   "ravenform",
+   "unravenform"
+  ],
+  "Arba": [
+   "channel",
+   ""
+  ],
+  "Arev": [
+   "revive",
+   ""
+  ],
+  "Aro1": [
+   "root",
+   "unroot"
+  ],
+  "Aro2": [
+   "root",
+   "unroot"
+  ],
+  "Aroa": [
+   "roar",
+   ""
+  ],
+  "Arof": [
+   "channel",
+   ""
+  ],
+  "Aroo": [
+   "root",
+   "unroot"
+  ],
+  "Arsg": [
+   "spiritwolf",
+   ""
+  ],
+  "Arsp": [
+   "stampede",
+   ""
+  ],
+  "Arsq": [
+   "summonquillbeast",
+   ""
+  ],
+  "Arsw": [
+   "Serpentward",
+   ""
+  ],
+  "Asac": [
+   "sacrifice",
+   ""
+  ],
+  "Asb1": [
+   "submerge",
+   "unsubmerge"
+  ],
+  "Asb2": [
+   "submerge",
+   "unsubmerge"
+  ],
+  "Asb3": [
+   "submerge",
+   "unsubmerge"
+  ],
+  "Asd2": [
+   "selfdestruct",
+   ""
+  ],
+  "Asd3": [
+   "selfdestruct",
+   ""
+  ],
+  "Asdg": [
+   "selfdestruct",
+   ""
+  ],
+  "Asdi": [
+   "dispel",
+   ""
+  ],
+  "Asds": [
+   "selfdestruct",
+   ""
+  ],
+  "Asfs": [
+   "flamestrike",
+   ""
+  ],
+  "Ashc": [
+   "channel",
+   ""
+  ],
+  "Ashm": [
+   "ambush",
+   ""
+  ],
+  "Asic": [
+   "channel",
+   ""
+  ],
+  "Aslp": [
+   "wateryminion",
+   ""
+  ],
+  "Aspl": [
+   "spiritlink",
+   ""
+  ],
+  "Aspp": [
+   "spiritlinkaoe",
+   ""
+  ],
+  "Assq": [
+   "spellshield",
+   ""
+  ],
+  "Assw": [
+   "spellshield",
+   ""
+  ],
+  "Asta": [
+   "stasistrap",
+   ""
+  ],
+  "Astd": [
+   "standdown",
+   ""
+  ],
+  "Astn": [
+   "stoneform",
+   "unstoneform"
+  ],
+  "Atau": [
+   "taunt",
+   ""
+  ],
+  "Atff": [
+   "channel",
+   ""
+  ],
+  "Atkj": [
+   "channel",
+   ""
+  ],
+  "Atmb": [
+   "channel",
+   ""
+  ],
+  "Auhf": [
+   "unholyfrenzy",
+   ""
+  ],
+  "Auic": [
+   "channel",
+   ""
+  ],
+  "Auns": [
+   "unsummon",
+   ""
+  ],
+  "Auuf": [
+   "unholyfrenzyaoe",
+   ""
+  ],
+  "Awh2": [
+   "harvest",
+   ""
+  ],
+  "Awha": [
+   "harvest",
+   ""
+  ],
+  "Awrg": [
+   "stomp",
+   ""
+  ],
+  "Awrh": [
+   "stomp",
+   ""
+  ],
+  "Awrs": [
+   "stomp",
+   ""
+  ],
+  "SNdc": [
+   "darkconversion",
+   ""
+  ],
+  "SNdd": [
+   "deathanddecay",
+   ""
+  ],
+  "SNeq": [
+   "earthquake",
+   ""
+  ],
+  "SNin": [
+   "inferno",
+   ""
+  ],
+  "Sbtl": [
+   "battlestations",
+   ""
+  ],
+  "Sdro": [
+   "unload",
+   ""
+  ],
+  "Slo2": [
+   "load",
+   ""
+  ],
+  "Slo3": [
+   "load",
+   ""
+  ],
+  "Sloa": [
+   "load",
+   ""
+  ],
+  "Sshm": [
+   "ambush",
+   ""
+  ],
+  "Suhf": [
+   "unholyfrenzy",
+   ""
+  ]
+ },
+ "plain_source": "Order and Unorder of the abilities of the same files that have no Orderon; the editor issues them to a placed unit whose ability has autocast set",
+ "source": "Orderon and Orderoff of the *AbilityFunc.txt files of Warcraft III (War3.w3mod:Units), read from a Reforged install with casc-extract"
 }

@@ -29,10 +29,11 @@ START_LOCATION = 'sloc'
 
 def rect_name(name, taken=()):
     """The editor's variable for a region: gg_rct_ and its name with each
-    character that is not a letter, digit or underscore made an underscore;
-    a name already `taken` gets a number."""
+    byte that is not a letter, digit or underscore made an underscore (a
+    non-ASCII letter is two or three bytes in UTF-8, so as many underscores,
+    as in the corpus); a name already `taken` gets a number."""
     import re
-    base = 'gg_rct_' + re.sub(r'[^A-Za-z0-9_]', '_', name or 'Region')
+    base = 'gg_rct_' + re.sub(rb'[^A-Za-z0-9_]', b'_', (name or 'Region').encode('utf-8')).decode('ascii')
     taken = {n for n, _ in taken} if taken and isinstance(next(iter(taken)), tuple) \
         else set(taken)
     candidate, n = base, 2

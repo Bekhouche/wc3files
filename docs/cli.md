@@ -1175,6 +1175,50 @@ that follow it. The output for all 342 readable corpus maps (1.16 million JASS
 statements, with and without `--classic`, and the same in Lua) passes this
 package's JASS and Lua checks (`jass --check`) with no issue.
 
+## The map script
+
+```bash
+wc3files map-script MyMap.w3x war3map.j
+wc3files map-script MyMap.w3x war3map.lua --lua
+wc3files map-script MyMap.w3x war3map.j --triggers triggers.j
+```
+
+The game does not read `war3map.w3i` for the players, the forces or the start
+locations, nor `war3mapUnits.doo` for the placed units: it runs `config` and
+`main` in `war3map.j`, which the World Editor writes from those files each
+time it saves. `map-script` writes the same script from a map's data, so that
+a map made or changed outside the editor runs as its data says:
+
+- `config`, `InitCustomPlayerSlots`, `InitCustomTeams` and
+  `InitAllyPriorities`, from the players and forces of `war3map.w3i`;
+- `main`: the camera bounds, the day/night models, fog, weather, water colour,
+  ambient sounds and music, then one call per part below;
+- the placed units and items of `war3mapUnits.doo` (`CreateAllUnits` and the
+  functions it calls, `CreateAllItems`), with each unit's life, mana, gold,
+  acquisition range, colour, hero level, attributes, skills, autocast orders,
+  items, waygate and item drops;
+- `CreateRegions` (`war3map.w3r`), `CreateCameras` (`war3map.w3c`),
+  `InitSounds` (`war3map.w3s`), the item tables of `war3map.w3i`, and
+  `InitUpgrades` and `InitTechTree`.
+
+The rules were read from the 313 scripts the editor saved in the benchmark
+corpus. Compared function by function with those scripts, spacing aside,
+95.9% of 21,174 functions come out the same (92.2% without the item-drop
+functions). What differs is mostly scripts that another tool rewrote after the
+editor, the order of items of one type, which the editor does not keep, and
+random units. A sound that uses a label from the game's sound tables keeps
+only what differs from the label, as the editor writes it; the label values
+are bundled. Editors before 7000 write `call F( a, b )`, later ones
+`call F(a, b)`; the spacing follows the editor version in `war3map.w3i`. The
+script for every readable corpus map, in JASS and in Lua, passes this
+package's JASS and Lua checks.
+
+The trigger code comes from `war3map.wtg` and `war3map.wct` and is not
+written here: without `--triggers` the map has no triggers, and with it the
+given JASS, which must define `InitCustomTriggers`, goes where the editor puts
+it. The duration of a sound is the length of its file, which `war3map.w3s`
+does not keep, so `SetSoundDuration` is not written.
+
 ## Scripts and triggers
 
 ```bash

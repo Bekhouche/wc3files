@@ -45,6 +45,8 @@ targets - MPQ is documented well enough to implement natively.
   modes (`map_to_slk`: object data moved into the literal SLK tables the game
   reads, and back), and `w3x/optimize.py` the optimizer passes
   (`remove_unused_objects`, `remove_we_only`), run by `wc3files optimize`.
+  `w3x/map_script.py` (`map_script`, CLI `map-script`) writes the
+  `war3map.j` the World Editor writes from a map's data (#488).
   `w3x/repair.py` holds the repairs for old maps on Reforged (#220), run by
   `wc3files map-repair`: `unit_skins` writes the art columns of imported
   old-layout unit tables into `Units\UnitSkin.txt`/`UnitWeaponsSkin.txt`,

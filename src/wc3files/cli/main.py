@@ -1484,6 +1484,19 @@ def _cmd_placed_code(args):
     return 0
 
 
+def _cmd_map_script(args):
+    """The war3map.j the World Editor writes from a map's data (#488)."""
+    from wc3files.w3x.map_script import map_script
+    from wc3files.w3x.modes import archive_files
+    files = archive_files(_open_map(args.input, args.deep))
+    triggers = None
+    if args.triggers:
+        with open(args.triggers, encoding='utf-8') as handle:
+            triggers = handle.read()
+    _write_or_print(map_script(files, triggers=triggers, lua=args.lua), args.output)
+    return 0
+
+
 def _cmd_map_description(args):
     """A Hive Workshop or GitHub description of a map (#253)."""
     from wc3files.w3x.description import TEMPLATES, map_summary, render
@@ -4105,6 +4118,22 @@ def build_parser():
         '(default all three).'))
     p_placed.add_argument('--deep', action='store_true', help=argparse.SUPPRESS)
     p_placed.set_defaults(func=_cmd_placed_code)
+
+    p_map_script = subparsers.add_parser(
+        'map-script', help="Write the map script the World Editor writes from a map's data.",
+        description=('config, main and the functions they call (players, forces, placed units '
+                     'and items, regions, cameras, sounds, upgrades and tech), as the World '
+                     'Editor writes them from war3map.w3i, war3mapUnits.doo, war3map.w3r, '
+                     'war3map.w3c and war3map.w3s. The trigger code is not written. See '
+                     + _DOCS + '#the-map-script.'))
+    p_map_script.add_argument('input', help='The .w3x/.w3m map.')
+    p_map_script.add_argument('output', nargs='?', help='The file to write (default: print).')
+    p_map_script.add_argument('--lua', action='store_true', help='Write war3map.lua instead.')
+    p_map_script.add_argument('--triggers', help=(
+        'A JASS file with the trigger code, which must define InitCustomTriggers '
+        '(default: a map with no triggers).'))
+    p_map_script.add_argument('--deep', action='store_true', help=argparse.SUPPRESS)
+    p_map_script.set_defaults(func=_cmd_map_script)
 
     p_description = subparsers.add_parser(
         'map-description', help='Write a Hive Workshop (BBCode) or Markdown map description.',
