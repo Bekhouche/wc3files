@@ -101,6 +101,22 @@ class TestMapScript(unittest.TestCase):
         text = map_script(_files(), triggers=triggers)
         self.assertEqual(text.count('function InitCustomTriggers takes'), 1)
         self.assertIn('call DoNothing()', text)
+        self.assertNotIn('call RunInitializationTriggers', text)
+
+    def test_initialization_triggers(self):
+        from wc3files.w3x.new_map import MELEE_TRIGGER
+        text = map_script(_files(), triggers=MELEE_TRIGGER)
+        self.assertIn('    trigger                 gg_trg_Melee_Initialization = null', text)
+        main = text[text.index('function main takes'):]
+        self.assertIn('call RunInitializationTriggers(  )', main[:main.index('endfunction')])
+        self.assertEqual(ScriptFile().read(text.encode('utf-8')).validate(), [])
+
+    def test_header_names_from_the_strings(self):
+        from wc3files.w3x.new_map import new_map
+        files = new_map(name='Named', author='Someone')
+        text = map_script(files)
+        self.assertIn('// Named\r\n', text)
+        self.assertIn('//   Map Author: Someone\r\n', text)
 
     def test_autocast_orders(self):
         doo = _units({'id': 'nfsh', 'owner': 24,

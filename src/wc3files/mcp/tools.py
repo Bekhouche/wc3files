@@ -646,10 +646,11 @@ def _decode_image(name, data):
 
 def _render_minimap(path, found, game=None):
     """The minimap drawn from the terrain, with water and doodads: the
-    ground in its tileset colours with the installed game, grey without."""
+    ground in its tileset colours, from the installed game or else from the
+    colours bundled with wc3files."""
     from wc3files.doo import MapDoodadsFile
     from wc3files.w3e import TerrainFile
-    from wc3files.w3e.minimap import object_colours, render_minimap
+    from wc3files.w3e.minimap import bundled_colours, object_colours, render_minimap
     from wc3files.w3i import W3iFile
     for name in ('war3map.w3e', 'war3map.w3i'):
         if name not in found:
@@ -667,7 +668,8 @@ def _render_minimap(path, found, game=None):
         except ValueError as error:
             note = f' (without doodads: war3map.doo does not read: {error})'
     d = terrain.get_data()
-    tiles, water = None, ((40, 80, 160), 0.6)
+    tiles, water = bundled_colours(d)
+    water = water or ((40, 80, 160), 0.6)
     if game is not None and game.folder is not None:
         from wc3files.w3e.minimap import GameMinimapColours
         colours = GameMinimapColours(game.storage)
@@ -675,7 +677,7 @@ def _render_minimap(path, found, game=None):
         water = colours.water_tint(d['main_tileset']) or water
         note += ', in the game\'s tileset colours'
     else:
-        note += ', ground in grey (no --game for the tileset colours)'
+        note += ', in the bundled tileset colours (no --game)'
     return render_minimap(d, info.get_data(), doodads, tiles, water,
                           object_colours()), note
 

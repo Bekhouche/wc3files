@@ -138,6 +138,10 @@ targets - MPQ is documented well enough to implement natively.
   against real data (see TODO.md). `wpm/compute.py` (`compute_pathing`, CLI
   `pathing-compute`) computes it from war3map.w3e as the World Editor does,
   without the doodad and building pathing textures (#489).
+  `w3x/new_map.py` (`new_map`, CLI `new-map`, MCP `create_map`) makes a whole
+  new melee map from a few settings (#491); `w3e/minimap_colours.json` holds
+  the game's tile and water minimap colours for drawing without the game
+  (#490).
 - `src/wc3files/shd/` - `ShadowMapFile`, war3map.shd (terrain shadow map, boolean
   per cell). No header/version at all - `read(path, width, height)` takes grid
   dimensions from an already-read `w3e`/`wpm` rather than self-describing.
