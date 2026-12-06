@@ -23,6 +23,7 @@ section to the new version and its date.
 - MCP tool `split_campaign` (with `--allow-write`): each map of a `.w3n` campaign written as a map that runs on its own, as `campaign-split` does, with each map's mission index and campaign button (#475).
 - `map-repair --ability-levels` and the `ability_levels` pass of the MCP tool `repair_map`: the levels of an ability above what the game's ability table fills, where the game reads 0, get the value of the table's last level, checked in the game (#222).
 - Game caches (`wc3files.w3v.GameCacheFile`, `dump w3v`/`build w3v`): the `Campaigns.w3v` in which the game keeps every cache `SaveGameCache` wrote, read and written, with heroes' items, XP, level, attributes and skills; checked in the game, which reads what it writes (#247).
+- `wc3files map-script` and `wc3files.w3x.map_script`: the `war3map.j` (or, with `--lua`, `war3map.lua`) the World Editor writes from a map's data, with `config`, `main`, the players and forces, placed units and items, regions, cameras, sounds, upgrades and tech. Over the 313 editor-saved scripts of the corpus, 95.9% of 21,174 functions come out the same, spacing aside, and every script passes the JASS and Lua checks. The game's sound label values and the Order/Unorder of 441 abilities are bundled (#488).
 
 ## [0.19.0] - 2026-12-02
 

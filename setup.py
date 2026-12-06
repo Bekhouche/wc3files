@@ -36,8 +36,9 @@ setup(
                    'wc3files.img': ['gamedata/borders/*.png'],
                    # The cj_*.j libraries cJass includes (#227).
                    'wc3files.cjass': ['lib/*.j'],
-                   # The autocast orders placed_code.py writes (#251).
-                   'wc3files.w3x': ['autocast_orders.json']},
+                   # The autocast orders placed_code.py writes (#251), and the
+                   # sound label values map_script.py compares with (#488).
+                   'wc3files.w3x': ['autocast_orders.json', 'sound_labels.json']},
     include_package_data=True,
     install_requires=[
         # Imported at module import time, so the package cannot even be
